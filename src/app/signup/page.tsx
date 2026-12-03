@@ -4,14 +4,14 @@ import { ApprovedBrand } from "@/components/layout/approved-brand";
 import { PageShell } from "@/components/layout/page-shell";
 import { AuthAside } from "@/components/layout/auth-aside";
 import { SignupForm } from "@/components/forms/signup-form";
-import { getDepartmentOptions } from "@/lib/queries";
+import { getSignupDepartmentOptions } from "@/lib/queries";
 export const metadata = {
   title: "הרשמה | hitmachut.org",
   alternates: { canonical: "/signup" },
   robots: { index: false, follow: true },
 };
 export default async function SignupPage() {
-  const departments = await getDepartmentOptions();
+  const departments = await getSignupDepartmentOptions();
   return (
     <PageShell className="account-page">
       <div className="auth-shell auth-shell--signup">

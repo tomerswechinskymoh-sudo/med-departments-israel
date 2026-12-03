@@ -1263,6 +1263,31 @@ export async function getDepartmentOptions() {
   return getPublicDepartmentOptions();
 }
 
+const getCachedSignupDepartmentOptions = publicDataCache(
+  "getSignupDepartmentOptions-v1",
+  async () => {
+    if (isNextProductionBuildPhase()) return [];
+
+    // Registration describes a person's current or previous workplace. Directory
+    // visibility (including zero residents and hidden specialties) is not an
+    // eligibility rule. Retain the imported catalog boundary to exclude legacy
+    // placeholders, and the existing hospital mapping to preserve affiliations.
+    const departments = await publicPrisma.department.findMany({
+      where: publicImportedDepartmentWhere,
+      select: publicDepartmentOptionSelect,
+      orderBy: [{ institution: { name: "asc" } }, { name: "asc" }]
+    });
+
+    return departments.map(toPublicDepartmentOption);
+  },
+  [PUBLIC_DATA_CACHE_TAGS.departments, PUBLIC_DATA_CACHE_TAGS.options]
+);
+
+export async function getSignupDepartmentOptions() {
+  if (isNextProductionBuildPhase()) return [];
+  return getCachedSignupDepartmentOptions();
+}
+
 function toPublicDepartmentOption(department: Prisma.DepartmentGetPayload<{ select: typeof publicDepartmentOptionSelect }>) {
   const institution = publicInstitutionForDepartment(department);
 

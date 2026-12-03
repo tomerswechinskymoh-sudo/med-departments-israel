@@ -1,0 +1,9 @@
+# Registration department catalog — 2026-12-03
+
+Registration used the public directory filter, hiding imported departments with a zero resident count and hiding Medical Administration. The signup page now uses its own cached catalog of all imported departments, shared by the workplace picker and mandatory experience form. Existing department IDs, hospital assignments, public-directory rules, source-visibility controls, authentication and approval requirements remain intact. Legacy placeholder rows remain excluded. No database migration or data mutation is required.
+
+Read-only production comparison: 690 departments in 29 imported specialties versus 586 in the directory. All 24 imported ophthalmology departments are included, restoring three options omitted by the old filter. The two Rabin records retain their existing combined-center assignment; Hadassah Mount Scopus retains its own institution.
+
+Validation: production build, TypeScript, 17 existing registration and hospital-identity tests, and the read-only catalog integration check. Browser checks compare every institution's options, select every ophthalmology record, exercise the newly included choices through the experience step and back at desktop/mobile widths, and intercept the registration request to verify its department ID without creating an account.
+
+Reproduction: provide a read-only DATABASE_URL (and DIRECT_URL); set SIGNUP_CATALOG_FIXTURE=/private/tmp/hitmachut-signup-options.json and SIGNUP_CATALOG_REPORT=docs/signup-catalog-20261203/integration.json; run `node --import tsx tests/signup-options/catalog.integration.ts`. Start the app locally on 3097, then run `node --import tsx tests/signup-options/catalog.browser.ts`. SIGNUP_TEST_BASE and SIGNUP_BROWSER_REPORT can target production verification. The browser check blocks all mutations.
