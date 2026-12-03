@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { MEDICAL_FACULTY_OPTIONS } from "@/lib/constants";
-import { matchesDepartmentPickerInstitution } from "@/lib/department-picker";
+import { getDepartmentPickerOptions } from "@/lib/department-picker";
 import {
   getExperienceContributionEligibility,
   type ExperienceContributionCategory,
@@ -185,10 +185,7 @@ export function SignupForm({
   const selectedInstitution = institutions.find(institution => institution.id === selectedInstitutionId);
   const availableDepartments = useMemo(
     () =>
-      departments
-        .filter(
-          (department) => matchesDepartmentPickerInstitution(department.institution, selectedInstitution),
-        )
+      getDepartmentPickerOptions(departments, selectedInstitution)
         .sort((left, right) => {
           const specialtyCompare = left.specialty.name.localeCompare(
             right.specialty.name,

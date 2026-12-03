@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { matchesDepartmentPickerInstitution } from "../../src/lib/department-picker";
+import { getDepartmentPickerOptions } from "../../src/lib/department-picker";
 
 const institutions = [
   { id: "beilinson", name: 'ביה"ח בילינסון מרכז רפואי רבין', type: "HOSPITAL" },
@@ -12,27 +12,47 @@ const institutions = [
   { id: "sheba", name: "מרכז רפואי שיבא", type: "HOSPITAL" },
   { id: "hmo", name: "כללית", type: "HMO" }
 ] as const;
+const row = (id: string, institutionIndex: number, specialty: string) => Object.freeze({
+  id, name: id, institution: institutions[institutionIndex], specialty: { id: specialty }
+});
+const departments = [
+  row("beilinson-internal-a", 0, "internal"), row("beilinson-internal-b", 0, "internal"),
+  row("hasharon-internal-a", 1, "internal"), row("rabin-internal", 2, "internal"),
+  row("rabin-eyes", 2, "eyes"), row("beilinson-surgery", 0, "surgery"),
+  row("hasharon-neurology", 1, "neurology"), row("lev-psychiatry", 3, "psychiatry")
+];
+const ids = (index: number) => getDepartmentPickerOptions(departments, institutions[index]).map(d => d.id);
 
-test("only the three Rabin choices share departments, in every direction", () => {
-  for (const [selectedIndex, selected] of institutions.entries()) {
-    const actual = institutions.filter(candidate => matchesDepartmentPickerInstitution(candidate, selected));
-    assert.deepEqual(actual, selectedIndex < 3 ? institutions.slice(0, 3) : [selected]);
-  }
+test("Beilinson retains its own internal wards and adds only missing specialties", () => {
+  assert.deepEqual(ids(0), ["beilinson-internal-a", "beilinson-internal-b", "rabin-eyes", "beilinson-surgery", "hasharon-neurology"]);
 });
 
-test("sharing choices preserves department records and does not merge equal names", () => {
-  const departments = institutions.map((institution, i) => Object.freeze({ id: `department-${i}`, name: "מחלות עיניים", institution }));
+test("local specialty precedence works in all three directions", () => {
+  assert.deepEqual(ids(1), ["hasharon-internal-a", "rabin-eyes", "beilinson-surgery", "hasharon-neurology"]);
+  assert.deepEqual(ids(2), ["rabin-internal", "rabin-eyes", "beilinson-surgery", "hasharon-neurology"]);
+});
+
+test("a newly available local specialty immediately supersedes borrowed choices", () => {
+  const localEye = row("beilinson-eyes", 0, "eyes");
+  const result = getDepartmentPickerOptions([...departments, localEye], institutions[0]);
+  assert(result.includes(localEye));
+  assert(!result.some(d => d.id === "rabin-eyes"));
+});
+
+test("original records and all local wards are preserved regardless of source order", () => {
   const original = structuredClone(departments);
-  for (const selected of institutions.slice(0, 3)) {
-    const result = departments.filter(d => matchesDepartmentPickerInstitution(d.institution, selected));
-    assert.deepEqual(result.map(d => d.id), ["department-0", "department-1", "department-2"]);
-    result.forEach((row, i) => assert.equal(row, departments[i]));
-  }
+  const result = getDepartmentPickerOptions([...departments].reverse(), institutions[0]);
+  assert.deepEqual(result.map(d => d.id).sort(), ids(0).sort());
+  result.forEach(d => assert(departments.includes(d)));
   assert.deepEqual(departments, original);
 });
 
-test("blank selection and similarly named institutions do not broaden the catalog", () => {
-  assert.equal(matchesDepartmentPickerInstitution(institutions[0], undefined), false);
-  assert.equal(matchesDepartmentPickerInstitution(institutions[0], { id: "unrelated", name: "מרפאת רבין", type: "HOSPITAL" }), false);
-  assert.equal(matchesDepartmentPickerInstitution(institutions[0], { ...institutions[2], type: "HMO" }), false);
+test("all other institutions, including Lev Hasharon, Geha and Schneider, retain exact filtering", () => {
+  const all = [...departments, ...institutions.slice(4).map((_, i) => row(`other-${i}`, i + 4, "eyes"))];
+  for (const selected of institutions.slice(3)) {
+    assert.deepEqual(getDepartmentPickerOptions(all, selected), all.filter(d => d.institution.id === selected.id));
+  }
+  assert.deepEqual(getDepartmentPickerOptions(all, undefined), []);
+  assert.deepEqual(getDepartmentPickerOptions(all, { id: "other-rabin", name: "מרפאת רבין", type: "HOSPITAL" }), []);
+  assert.deepEqual(getDepartmentPickerOptions(all, { ...institutions[2], id: "hmo-rabin", type: "HMO" }), []);
 });

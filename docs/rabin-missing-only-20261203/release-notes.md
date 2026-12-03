@@ -1,0 +1,9 @@
+# Supplement only missing Rabin specialties — 2026-12-03
+
+Selecting Beilinson previously also offered Hasharon's internal-medicine wards because the three Rabin entries shared every department. The registration and experience forms now keep every department of the selected hospital and supplement departments from the other two entries only when their specialty is absent locally. A local specialty takes precedence regardless of source order. Existing department IDs, labels, affiliations and local wards are preserved.
+
+The rule applies only to Beilinson, Hasharon Hospital and Rabin Medical Center. All 57 other institution choices retain their exact options and ordering. No database, API, directory, verification or registration-field changes are included.
+
+Validation: 22 picker, registration and hospital-identity tests; production build; TypeScript; read-only catalog comparison; desktop/mobile checks of both forms against the preserved original per-hospital baseline. Beilinson offers 49 records with its original 7 internal-medicine records; Hasharon offers 65 with its original 5; Rabin offers 36 with its original 1. Ophthalmology is available across the three entries. Switching campuses clears a local ward that is unavailable in the destination. Tests intercept submissions and create no accounts or reviews.
+
+Browser reproduction uses the existing local baseline at `docs/rabin-picker-20261203/browser-before.json` and the read-only catalog fixture `/private/tmp/hitmachut-signup-options.json`. Run `node --import tsx tests/signup-options/rabin.browser.ts` against port 3097. For production set `SIGNUP_TEST_BASE=https://www.hitmachut.org` and `RABIN_BROWSER_REPORT=docs/rabin-missing-only-20261203/browser-production.json`. Do not recapture the baseline from the previously deployed full-union version. Generated reports are local evidence files.

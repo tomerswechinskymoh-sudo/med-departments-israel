@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 
 const base = process.env.SIGNUP_TEST_BASE ?? "http://localhost:3097";
 const reportPath = process.env.SIGNUP_BROWSER_REPORT ?? "docs/signup-catalog-20261203/browser-local.json";
-const expected: { id: string; institution: { id: string; name: string }; specialty: { name: string } }[] =
+const expected: { id: string; institution: { id: string; name: string }; specialty: { id: string; name: string } }[] =
   JSON.parse(readFileSync("/private/tmp/hitmachut-signup-options.json", "utf8"));
 const restored = JSON.parse(readFileSync("docs/signup-catalog-20261203/integration.json", "utf8")).restoredOphthalmology as typeof expected;
 const rabinNames = new Set(['ביה"ח בילינסון מרכז רפואי רבין', 'ביה"ח השרון מרכז רפואי רבין', 'מרכז רפואי רבין']);
@@ -41,9 +41,9 @@ async function main() {
       await hospital.selectOption(institutionId);
       const actual = await department.locator('option:not([value=""])').evaluateAll(nodes => nodes.map(n => (n as HTMLOptionElement).value));
       const selected = expected.find(d => d.institution.id === institutionId)!.institution;
-      const wanted = expected.filter(d => rabinNames.has(selected.name)
-        ? rabinNames.has(d.institution.name)
-        : d.institution.id === institutionId).map(d => d.id);
+      const localSpecialties = new Set(expected.filter(d => d.institution.id === institutionId).map(d => d.specialty.id));
+      const wanted = expected.filter(d => d.institution.id === institutionId ||
+        (rabinNames.has(selected.name) && rabinNames.has(d.institution.name) && !localSpecialties.has(d.specialty.id))).map(d => d.id);
       assert.deepEqual(actual.sort(), wanted.sort());
       checked += actual.length;
     }

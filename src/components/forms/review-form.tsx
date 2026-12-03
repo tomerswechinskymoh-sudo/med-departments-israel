@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { RESIDENT_CONDITIONS_VERSION } from "@/lib/resident-conditions";
 import { ResidentConditionsQuestions, optionalRatingInput } from "./resident-conditions-questions";
 import { reviewSubmissionSchema } from "@/lib/validation";
-import { matchesDepartmentPickerInstitution } from "@/lib/department-picker";
+import { getDepartmentPickerOptions } from "@/lib/department-picker";
 
 type FormValues = z.infer<typeof reviewSubmissionSchema>;
 type ReviewerType = FormValues["reviewerType"];
@@ -534,9 +534,7 @@ export function ReviewForm({
   const selectedInstitution = institutions.find((institution) => institution.id === selectedInstitutionId) ?? null;
   const selectedDepartment = departments.find((department) => department.id === selectedDepartmentIdValue) ?? null;
   const availableDepartments = useMemo(() => {
-    const institutionDepartments = departments.filter(
-      (department) => matchesDepartmentPickerInstitution(department.institution, selectedInstitution)
-    );
+    const institutionDepartments = getDepartmentPickerOptions(departments, selectedInstitution);
 
     if (!selectedInstitution) {
       return [];

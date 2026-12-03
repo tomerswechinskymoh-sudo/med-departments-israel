@@ -19,7 +19,7 @@ const RABIN_PICKER_INSTITUTIONS = new Set([
   RABIN_MEDICAL_CENTER
 ]);
 
-export function matchesDepartmentPickerInstitution(
+function matchesDepartmentPickerInstitution(
   departmentInstitution: PickerInstitution,
   selectedInstitution: PickerInstitution | null | undefined
 ) {
@@ -29,4 +29,23 @@ export function matchesDepartmentPickerInstitution(
     selectedInstitution.type === "HOSPITAL" &&
     RABIN_PICKER_INSTITUTIONS.has(normalizeEffectiveHospitalText(departmentInstitution.name)) &&
     RABIN_PICKER_INSTITUTIONS.has(normalizeEffectiveHospitalText(selectedInstitution.name));
+}
+
+export function getDepartmentPickerOptions<T extends {
+  institution: PickerInstitution;
+  specialty: { id: string };
+}>(departments: readonly T[], selectedInstitution: PickerInstitution | null | undefined): T[] {
+  if (!selectedInstitution) return [];
+
+  // A local specialty is already represented, including all of its local wards.
+  // Only missing specialties may be supplemented from the other Rabin entries.
+  const localSpecialties = new Set(departments
+    .filter(department => department.institution.id === selectedInstitution.id)
+    .map(department => department.specialty.id));
+
+  return departments.filter(department =>
+    department.institution.id === selectedInstitution.id ||
+    (!localSpecialties.has(department.specialty.id) &&
+      matchesDepartmentPickerInstitution(department.institution, selectedInstitution))
+  );
 }

@@ -3,13 +3,16 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const base = process.env.SIGNUP_TEST_BASE ?? "http://localhost:3097";
-const output = process.env.RABIN_BROWSER_REPORT ?? "docs/rabin-picker-20261203/browser-local.json";
+const output = process.env.RABIN_BROWSER_REPORT ?? "docs/rabin-missing-only-20261203/browser-local.json";
 const baselinePath = "docs/rabin-picker-20261203/browser-before.json";
 const captureBaseline = process.env.RABIN_CAPTURE_BASELINE === "1";
 const groupNames = ['ביה"ח בילינסון מרכז רפואי רבין', 'ביה"ח השרון מרכז רפואי רבין', 'מרכז רפואי רבין'];
 type Option = { value: string; label: string };
 type Snapshot = Record<string, { institution: Option; departments: Option[] }>;
 type Captures = { signup: Snapshot; experience: Snapshot };
+const catalog: { id: string; institution: { id: string; name: string }; specialty: { id: string; name: string } }[] =
+  JSON.parse(readFileSync("/private/tmp/hitmachut-signup-options.json", "utf8"));
+const records = new Map(catalog.map(d => [d.id, d]));
 
 async function main() {
   const browser = await chromium.launch({ channel: "chrome" });
@@ -44,6 +47,7 @@ async function main() {
     const institutions = Object.values(signup).map(x => x.institution);
     const rabin = institutions.find(i => i.label === "מרכז רפואי רבין")!;
     const beilinson = institutions.find(i => i.label === groupNames[0])!;
+    const hasharon = institutions.find(i => i.label === groupNames[1])!;
     const unrelated = institutions.find(i => i.label.includes("לב השרון"))!;
     assert(rabin && beilinson && unrelated);
     // Use an existing, exact department ID; never invent a review target.
@@ -75,7 +79,15 @@ async function main() {
       const sorted = (rows: Option[]) => [...rows].sort((a, b) => a.value.localeCompare(b.value));
       assert.equal(new Set(union.map(x => x.value)).size, union.length);
       for (const [id, row] of Object.entries(captures[stage])) {
-        if (groupNames.includes(row.institution.label)) assert.deepEqual(sorted(row.departments), sorted(union));
+        if (groupNames.includes(row.institution.label)) {
+          const local = before[stage][id].departments;
+          const localIds = new Set(local.map(d => d.value));
+          const localSpecialties = new Set(local.map(d => records.get(d.value)!.specialty.id));
+          const expected = union.filter(d => localIds.has(d.value) || !localSpecialties.has(records.get(d.value)!.specialty.id));
+          assert.deepEqual(sorted(row.departments), sorted(expected));
+          const internal = row.departments.filter(d => records.get(d.value)!.specialty.name === "רפואה פנימית");
+          assert.deepEqual(sorted(internal), sorted(local.filter(d => records.get(d.value)!.specialty.name === "רפואה פנימית")), "Foreign internal-medicine wards leaked into " + row.institution.label);
+        }
         else assert.deepEqual(row, before[stage][id], "Unrelated institution changed: " + row.institution.label);
       }
     }
@@ -88,6 +100,11 @@ async function main() {
         assert.equal(await reviewDepartment.inputValue(), eyeId);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+      const localInternal = catalog.find(d => d.institution.id === beilinson.value && d.specialty.name === "רפואה פנימית")!;
+      await page.locator(reviewInstitutionSelector).selectOption(beilinson.value);
+      await reviewDepartment.selectOption(localInternal.id);
+      await page.locator(reviewInstitutionSelector).selectOption(hasharon.value);
+      assert.equal(await reviewDepartment.inputValue(), "", "A Beilinson ward must not remain selected under Hasharon");
     }
     await page.locator(reviewInstitutionSelector).selectOption(unrelated.value);
     assert.equal(await reviewDepartment.inputValue(), "");
@@ -98,6 +115,11 @@ async function main() {
     }
     await page.locator('[name="onboardingInstitutionId"]').selectOption(unrelated.value);
     assert.equal(await page.locator('[name="onboardingDepartmentId"]').inputValue(), "");
+    const localInternal = catalog.find(d => d.institution.id === beilinson.value && d.specialty.name === "רפואה פנימית")!;
+    await page.locator('[name="onboardingInstitutionId"]').selectOption(beilinson.value);
+    await page.locator('[name="onboardingDepartmentId"]').selectOption(localInternal.id);
+    await page.locator('[name="onboardingInstitutionId"]').selectOption(hasharon.value);
+    assert.equal(await page.locator('[name="onboardingDepartmentId"]').inputValue(), "");
     await page.locator('[name="onboardingInstitutionId"]').selectOption(beilinson.value);
     await page.locator('[name="onboardingDepartmentId"]').selectOption(eyeId);
     await page.locator('[name="roleStatus"]').selectOption("specialist");
@@ -106,7 +128,7 @@ async function main() {
     assert.equal(signupPayload?.get("onboardingDepartmentId"), eyeId);
     assert.equal(signupPayload?.get("onboardingInstitutionId"), beilinson.value);
     assert.deepEqual(errors, []);
-    const report = { passed: true, base, stages: ["signup", "experience"], sharedDepartmentsPerChoice: signup[rabin.value].departments.length, unchangedOtherInstitutions: institutions.length - 3, widths: [1440, 375], originalDepartmentIdPreserved: true, unrelatedSelectionClearsDepartment: true, serverMutations: 0, errors };
+    const report = { passed: true, base, stages: ["signup", "experience"], choices: Object.values(signup).filter(x => groupNames.includes(x.institution.label)).map(x => ({institution: x.institution.label, departments: x.departments.length, internalMedicine: x.departments.filter(d => records.get(d.value)!.specialty.name === "רפואה פנימית").length})), onlyMissingSpecialtiesAdded: true, unchangedOtherInstitutions: institutions.length - 3, widths: [1440, 375], originalDepartmentIdPreserved: true, changingCampusClearsUnavailableWard: true, serverMutations: 0, errors };
     writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
     console.log(JSON.stringify(report));
   } finally { await browser.close(); }
