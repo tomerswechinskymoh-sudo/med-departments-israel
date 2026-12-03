@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { prisma } from '../../src/lib/prisma';
+import { hashPassword } from '../../src/lib/password';
+import { canEditDepartment, setEditorGrant, saveDepartmentEdits, saveDepartmentCommittee, EditorError } from '../../src/server/department-editors/service';
+assert.equal(new URL(process.env.DATABASE_URL!).hostname.replace('-pooler.', '.'), 'ep-steep-star-amlfpk98.c-5.us-east-1.aws.neon.tech', 'Isolated branch only');
+async function main() {
+  const passwordHash = await hashPassword('Editor-Isolated-Test-2026!');
+  const users = {} as Record<string, string>;
+  for (const roleKey of ['ADMIN', 'RESIDENT', 'STUDENT'] as const) {
+    const user = await prisma.user.upsert({ where: { email: `editor-${roleKey.toLowerCase()}@example.invalid` }, create: { email: `editor-${roleKey.toLowerCase()}@example.invalid`, fullName: `בדיקת עריכת מחלקה ${roleKey}`, passwordHash, roleKey, emailVerified: true, verificationStatus: 'VERIFIED' }, update: { passwordHash } });
+    users[roleKey] = user.id;
+  }
+  const targets = await prisma.department.findMany({ where: { importStableKey: { not: null }, residentsCount: { gt: 0 }, specialty: { groupAsArray: false } }, take: 2, orderBy: { id: 'asc' }, include: { metrics: true, specialty: { include: { metrics: true } } } });
+  assert.equal(targets.length, 2); const [target, other] = targets;
+  const stable = (value: unknown): unknown => Array.isArray(value) ? value.map(stable).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))) : value && typeof value === 'object' && !(value instanceof Date) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, stable(item)])) : value;
+  const beforeOther = stable(other); const beforeSpecialty = stable(target.specialty);
+  const department = () => prisma.department.findUniqueOrThrow({ where: { id: target.id } });
+  const input = async <T extends object>(changes: T) => ({ version: (await department()).updatedAt.toISOString(), changes });
+  const denied = async (action: () => Promise<unknown>, status: number) => assert.rejects(action, e => e instanceof EditorError && e.status === status);
+  await setEditorGrant(users.ADMIN, users.RESIDENT, { departmentId: target.id, active: false });
+  assert(!await canEditDepartment(users.RESIDENT, target.id));
+  await denied(async () => saveDepartmentEdits(users.RESIDENT, target.id, await input({ residentsCount: 39 })), 403);
+  await denied(() => setEditorGrant(users.RESIDENT, users.STUDENT, { departmentId: target.id, active: true }), 403);
+  await setEditorGrant(users.ADMIN, users.RESIDENT, { departmentId: target.id, active: true });
+  assert(await canEditDepartment(users.RESIDENT, target.id)); assert(!await canEditDepartment(users.RESIDENT, other.id));
+  await denied(async () => saveDepartmentEdits(users.RESIDENT, other.id, await input({ residentsCount: 39 })), 403);
+  const payload = await input({ residentsCount: 39, seniorPhysiciansCount: 12.5, departmentBoardPassA: 0, departmentBoardPassB: 88.5, professorsAmongSeniors: 23.5, expectedOpenings: '3–5', about: 'תיאור בדיקה למחלקה בלבד', publicContactEmail: 'department@example.invalid', publicContactPhone: '03-5555555', contactName: 'מרפאת בדיקה' });
+  await saveDepartmentEdits(users.RESIDENT, target.id, payload);
+  await denied(() => saveDepartmentEdits(users.RESIDENT, target.id, payload), 409);
+  const saved = await prisma.department.findUniqueOrThrow({ where: { id: target.id }, include: { metrics: true } });
+  assert.equal(saved.residentsCount, 39); assert.equal(saved.about, payload.changes.about);
+  for (const [key, value] of Object.entries({ 'מספר_מתמחים': 39, 'מספר_בכירים': 12.5, departmentBoardPassA: 0, departmentBoardPassB: 88.5, professorsAmongSeniors: 23.5, 'צפי תקנים חדשים ב2026': 4 })) assert.equal(saved.metrics.find(m => m.metricKey === key)?.value, value, key);
+  assert.equal(saved.shlavAlephPassRate, target.shlavAlephPassRate);
+  assert.deepEqual(stable(await prisma.specialty.findUniqueOrThrow({ where: { id: target.specialtyId }, include: { metrics: true } })), beforeSpecialty);
+  assert.deepEqual(stable(await prisma.department.findUniqueOrThrow({ where: { id: other.id }, include: { metrics: true, specialty: { include: { metrics: true } } } })), beforeOther);
+  const committeeInput = { title: 'ועדת בדיקה', date: '2027-02-15', details: 'פרטים סינתטיים בלבד', contactInfo: 'committee@example.invalid', active: true };
+  const committee = await saveDepartmentCommittee(users.RESIDENT, target.id, committeeInput);
+  await denied(() => saveDepartmentCommittee(users.RESIDENT, other.id, { ...committeeInput, id: committee.id, version: committee.updatedAt.toISOString() }), 403);
+  await setEditorGrant(users.ADMIN, users.RESIDENT, { departmentId: other.id, active: true });
+  await denied(() => saveDepartmentCommittee(users.RESIDENT, other.id, { ...committeeInput, id: committee.id, version: committee.updatedAt.toISOString() }), 404);
+  await setEditorGrant(users.ADMIN, users.RESIDENT, { departmentId: other.id, active: false });
+  await saveDepartmentCommittee(users.RESIDENT, target.id, { ...committeeInput, id: committee.id, version: committee.updatedAt.toISOString(), active: false });
+  await setEditorGrant(users.ADMIN, users.RESIDENT, { departmentId: target.id, active: false });
+  await denied(async () => saveDepartmentEdits(users.RESIDENT, target.id, await input({ residentsCount: 40 })), 403);
+  await denied(() => saveDepartmentCommittee(users.RESIDENT, target.id, committeeInput), 403);
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: users.RESIDENT } })).roleKey, 'RESIDENT');
+  assert(await prisma.auditLog.count({ where: { actorUserId: users.RESIDENT, action: 'department_editor.data_updated', entityId: target.id } }) > 0);
+  const array = await prisma.department.findFirstOrThrow({ where: { importStableKey: { not: null }, residentsCount: { gt: 0 }, medicalArrayId: { not: null }, specialty: { groupAsArray: true } }, select: { id: true, slug: true } });
+  const fixture = { users, array, target: { id: target.id, slug: target.slug, institutionId: target.institutionId }, other: { id: other.id } };
+  writeFileSync('/private/tmp/hitmachut-editor-fixture.json', JSON.stringify(fixture));
+  const report = { passed: true, isolatedBranch: true, checks: ['grant and revoke', 'role unchanged', 'foreign department denied', 'foreign committee denied', 'concurrent revision rejected', 'revoked edits and committees denied', 'all requested fields persisted', 'specialty and other department unchanged', 'audit saved'] };
+  writeFileSync('docs/department-editors-20261203/integration.json', JSON.stringify(report, null, 2)); console.log(report);
+}
+main().catch(e => { console.error(e.message?.slice(0, 300), e.stack?.split('\n').filter((line: string) => line.includes('integration.ts')).join('\n')); process.exitCode = 1; }).finally(() => prisma.$disconnect());

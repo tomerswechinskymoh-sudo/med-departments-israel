@@ -1530,6 +1530,7 @@ async function getPublicDirectoryData(
       reviews: {
         select: directoryReviewSelect
       },
+      committees: { where: { active: true }, select: { date: true } },
       residencyOpenings: {
         where: {
           contentStatus: ContentStatus.PUBLISHED,
@@ -1665,7 +1666,7 @@ async function getPublicDirectoryData(
       ),
       0
     );
-    const hasUpcomingCommittee = department.residencyOpenings.some(
+    const hasUpcomingCommittee = department.committees.some(c => c.date.toISOString().slice(0, 10) >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)) || department.residencyOpenings.some(
       (opening) => opening.committeeDate && new Date(opening.committeeDate) >= now
     );
     const residentsCount =
@@ -2171,7 +2172,7 @@ export async function getSpecialtyDashboardMetrics(specialtyId?: string | null) 
 }
 
 const getDataExplanationsCached = publicDataCache(
-    "getDataExplanations",
+    "getDataExplanations-forecast-display-2027",
     async () => {
   if (isNextProductionBuildPhase()) return [];
 

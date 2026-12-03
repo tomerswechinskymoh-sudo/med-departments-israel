@@ -17,7 +17,7 @@ const comparisonColumns = [
   "מחלקה / מערך",
   "בית חולים",
   "משך התמחות ממוצע בפועל (שנים)",
-  "טווח מתמחים חדשים צפוי ב-2026",
+  "טווח מתמחים חדשים צפוי ב-2027",
   LICENSE_TO_RESIDENCY_WAIT_TIME_LABEL,
 ] as const;
 
@@ -221,7 +221,7 @@ export default async function ComparePage({
                   field: "actualDuration",
                 },
                 {
-                  label: "טווח מתמחים חדשים צפוי ב־2026",
+                  label: "טווח מתמחים חדשים צפוי ב־2027",
                   field: "expectedOpenings2026",
                 },
                 {

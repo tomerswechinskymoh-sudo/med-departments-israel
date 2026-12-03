@@ -2,6 +2,7 @@ import { signupWorkplaceLabel } from "@/lib/signup-workplace";
 import { MarketingPreferences } from "@/components/forms/marketing-preferences";
 import { hasDocumentedMarketingConsent } from "@/lib/marketing-consent";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import { PageShell } from "@/components/layout/page-shell";
 import { requireAuth } from "@/lib/auth-guards";
 import { getDepartmentOptions, getUserDashboardData, userRoleLabel } from "@/lib/queries";
@@ -52,9 +53,10 @@ function professionalRoleStatusLabel(value: string | null) {
 
 export default async function DashboardPage() {
   const session = await requireAuth();
-  const [data, reviewDepartments] = await Promise.all([
+  const [data, reviewDepartments, hasEditorGrant] = await Promise.all([
     getUserDashboardData(session.userId),
-    getDepartmentOptions()
+    getDepartmentOptions(),
+    prisma.departmentEditorGrant.count({ where: { userId: session.userId, active: true } })
   ]);
 
   if (!data) {
@@ -85,6 +87,7 @@ export default async function DashboardPage() {
           >
             לחיפוש מחלקות
           </Link>
+          {hasEditorGrant > 0 && <Link href="/my-departments" className="min-h-12 rounded-full bg-brand-800 px-5 py-3 text-sm font-bold text-white">עריכת המחלקה שלי</Link>}
           {isRepresentative ? (
             <Link
               href="/representative"

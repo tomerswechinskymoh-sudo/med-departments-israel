@@ -129,7 +129,8 @@ export function terminologyForDisplay(value: string) {
     return LICENSE_TO_RESIDENCY_WAIT_TIME_LABEL;
   }
 
-  return value
+  const displayed = /צפ[יו]|צפוי/.test(value) && /תקנ|משר|מתמחים/.test(value) ? value.replace(/2026/g, "2027") : value;
+  return displayed
     .replace(/לתקן/g, "למשרה")
     .replace(/בתקן/g, "במשרה")
     .replace(/התקנים/g, "המשרות")
@@ -154,7 +155,7 @@ export function readableLabelFromCriterion(value: string) {
     .replace(/\s+1$/g, "")
     .replace(/שלב א\b/g, "שלב א׳")
     .replace(/שלב ב\b/g, "שלב ב׳")
-    .replace(/ב2026/g, "ב-2026")
+    .replace(/ב(2026|2027)/g, "ב-$1")
     .replace(/הר׳׳י/g, "הר״י")
     .replace(/\s+/g, " ")
     .trim();

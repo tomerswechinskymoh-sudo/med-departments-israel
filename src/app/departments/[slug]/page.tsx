@@ -1,3 +1,5 @@
+import { DepartmentCommittees, ArrayDepartmentDescriptions } from "@/components/departments/department-committees";
+import { canEditDepartment } from "@/server/department-editors/service";
 import { ACADEMIC_MISSING_VALUE, departmentAcademicValues, formatAcademicPercent } from '@/lib/department-academic-metrics';
 import { formatGenderPercent } from '@/lib/gender-percent-display';
 import { publicSurveyExperiences } from "@/server/staz-survey/public";
@@ -1008,7 +1010,7 @@ const readableMetricLabels: Record<string, string> = {
   departmentalPublicationsCount: "מספר פרסומים מחלקתי",
   boardStageBPassRate: "מעבר שלב ב׳",
   inherited_boardStageBPassRate: "מעבר שלב ב׳",
-  expectedOpenings2026: "צפי משרות חדשות ב-2026",
+  expectedOpenings2026: "צפי משרות חדשות ב-2027",
   medianElectiveDemand: "מספר אלקטיביסטים חציוני",
   seniorPhysiciansCount: "מספר בכירים",
   duns100PhysiciansCount: "רופאים ב-DUNS100",
@@ -1364,6 +1366,7 @@ export default async function DepartmentDetailsPage({
       departmentId: department.id,
     }),
   ]);
+  const editorAccess = session ? await canEditDepartment(session.userId, department.id) : false;
   const region = resolveInstitutionRegion(department.institution);
   const isMedicalArrayProfile = Boolean(
     department.specialty.groupAsArray && department.medicalArray,
@@ -2007,6 +2010,14 @@ export default async function DepartmentDetailsPage({
     departmentSalaryGapMetric
       ? "נתון מחלקתי"
       : "נתון כללי לתחום";
+  const editorSource = (keys: string[]) => {
+    const rows = isMedicalArrayProfile ? arrayDepartments.flatMap(d => d.metrics) : importedDepartmentMetrics;
+    return rows.some(m => keys.includes(m.metricKey) && m.sourceNotes?.includes("עורך מורשה"));
+  };
+  const residentsEdited = editorSource(["מספר_מתמחים", "residentsCount", "activeResidentsCount"]);
+  const seniorsEdited = editorSource(["מספר_בכירים", "seniorPhysiciansCount"]);
+  const forecastEdited = editorSource(["צפי תקנים חדשים ב2026", "expectedOpenings2026"]);
+  const editedSourceLabel = isMedicalArrayProfile ? "נתוני המחלקות ומקורות הייבוא" : "עדכון מהמחלקה";
   const workforceMetrics: DisplayMetric[] = [
     {
       id: "department-residents-count",
@@ -2015,8 +2026,8 @@ export default async function DepartmentDetailsPage({
         ? "מספר מתמחים ממוצע למחלקה במערך"
         : metricLabelFromMetadata(residentsMeta, "מספר מתמחים"),
       value: activeResidents?.value ?? null,
-      sourceLabel: metadataSourceLabel(residentsMeta, "משרד הבריאות"),
-      tooltip: metadataTooltip(
+      sourceLabel: residentsEdited ? editedSourceLabel : metadataSourceLabel(residentsMeta, "משרד הבריאות"),
+      tooltip: residentsEdited ? (isMedicalArrayProfile ? arrayAverageTooltip : "מספר המתמחים הפעילים כפי שעודכן על ידי המחלקה.") : metadataTooltip(
         residentsMeta,
         isMedicalArrayProfile
           ? arrayAverageTooltip
@@ -2026,7 +2037,7 @@ export default async function DepartmentDetailsPage({
       caption: isMedicalArrayProfile
         ? `חושב על בסיס ${arrayDepartmentCount} מחלקות`
         : undefined,
-      sourceUrl: residentsMeta?.sourceUrl,
+      sourceUrl: residentsEdited ? undefined : residentsMeta?.sourceUrl,
       displayAction: metadataDisplayAction(residentsMeta),
       className: highlightedCardClass(residentsMeta),
     },
@@ -2037,8 +2048,8 @@ export default async function DepartmentDetailsPage({
         ? "מספר בכירים ממוצע למחלקה במערך"
         : metricLabelFromMetadata(seniorPhysiciansMeta, "מספר בכירים"),
       value: specialists?.value ?? null,
-      sourceLabel: metadataSourceLabel(seniorPhysiciansMeta, "משרד הבריאות"),
-      tooltip: metadataTooltip(
+      sourceLabel: seniorsEdited ? editedSourceLabel : metadataSourceLabel(seniorPhysiciansMeta, "משרד הבריאות"),
+      tooltip: seniorsEdited ? (isMedicalArrayProfile ? arrayAverageTooltip : "מספר הבכירים כפי שעודכן על ידי המחלקה.") : metadataTooltip(
         seniorPhysiciansMeta,
         isMedicalArrayProfile
           ? arrayAverageTooltip
@@ -2048,7 +2059,7 @@ export default async function DepartmentDetailsPage({
       caption: isMedicalArrayProfile
         ? `חושב על בסיס ${arrayDepartmentCount} מחלקות`
         : undefined,
-      sourceUrl: seniorPhysiciansMeta?.sourceUrl,
+      sourceUrl: seniorsEdited ? undefined : seniorPhysiciansMeta?.sourceUrl,
       displayAction: metadataDisplayAction(seniorPhysiciansMeta),
       className: highlightedCardClass(seniorPhysiciansMeta),
     },
@@ -2157,10 +2168,10 @@ export default async function DepartmentDetailsPage({
     ? "אנשי קשר מרכזיים במערך"
     : "אנשי קשר מרכזיים";
   const expectedOpeningsLabel = isMedicalArrayProfile
-    ? "טווח מתמחים חדשים צפוי למחלקה במערך ב-2026"
+    ? "טווח מתמחים חדשים צפוי למחלקה במערך ב-2027"
     : metricLabelFromMetadata(
         expectedOpeningsMeta,
-        "מספר משרות צפויות להתפנות",
+        "מספר משרות צפויות להתפנות ב־2027",
       );
   const showProfileDebug =
     process.env.NODE_ENV !== "production" &&
@@ -2255,11 +2266,11 @@ export default async function DepartmentDetailsPage({
 
   const profileKpiCandidates: DisplayMetric[] = [workforceMetrics[0], hasMetricValue(trainingMetrics[0].value) ? trainingMetrics[0] : trainingMetrics[1], trainingMetrics[2], {
     id: "expected-openings", metricKey: "expectedOpenings", label: expectedOpeningsLabel, value: expectedOpeningsValue,
-    sourceLabel: metadataSourceLabel(expectedOpeningsMeta, expectedOpeningsSourceLabel),
-    tooltip: metadataTooltip(expectedOpeningsMeta, isMedicalArrayProfile ? expectedOpeningsArrayTooltip : "צפי משרות המבוסס על המתמחים שאמורים לסיים השנה לפי אורך ההתמחות החציוני."),
+    sourceLabel: forecastEdited ? editedSourceLabel : metadataSourceLabel(expectedOpeningsMeta, expectedOpeningsSourceLabel),
+    tooltip: forecastEdited ? (isMedicalArrayProfile ? expectedOpeningsArrayTooltip : "צפי התקנים שהוזן על ידי המחלקה לשנת 2027.") : metadataTooltip(expectedOpeningsMeta, isMedicalArrayProfile ? expectedOpeningsArrayTooltip : "צפי משרות המבוסס על המתמחים שאמורים לסיים השנה לפי אורך ההתמחות החציוני."),
     metricType: isMedicalArrayProfile ? "הערכה למחלקה במערך" : "נתון מחלקתי",
     caption: isMedicalArrayProfile ? `חושב על בסיס ${arrayDepartmentCount} מחלקות` : undefined,
-    sourceUrl: expectedOpeningsMeta?.sourceUrl, displayAction: metadataDisplayAction(expectedOpeningsMeta),
+    sourceUrl: forecastEdited ? undefined : expectedOpeningsMeta?.sourceUrl, displayAction: metadataDisplayAction(expectedOpeningsMeta),
   }];
   const profileKpis = profileKpiCandidates.filter(metric => hasMetricValue(metric.value));
   const missingProfileKpis = [workforceMetrics[0], ...(sourceVisibility.ima ? [trainingMetrics[0]] : []), trainingMetrics[2], profileKpiCandidates[3]].filter(metric => !hasMetricValue(metric.value));
@@ -2345,11 +2356,15 @@ export default async function DepartmentDetailsPage({
           />
         ) : null}
 
+        {editorAccess && <Link href={`/my-departments/${department.id}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">עריכת נתוני המחלקה וועדות</Link>}
+        <DepartmentCommittees departmentIds={arrayDepartments.length ? arrayDepartments.map(d => d.id) : [department.id]} />
+
         {profileKpis.length > 0 && <section className="profile-kpi-strip" aria-label="נתונים מרכזיים במחלקה">{profileKpis.map(metric => <DataMetricCard key={metric.id} {...metric} />)}</section>}
         <ProfileSectionNav departmentSlug={department.slug} />
         <div className="profile-content">
 <Card id="overview" tabIndex={-1} className="rounded-xl !p-4 scroll-mt-36">
               <SectionHeading title={aboutSectionTitle} />
+              {isMedicalArrayProfile && <ArrayDepartmentDescriptions departmentIds={arrayDepartments.map(d => d.id)} />}
               {profileDescription || practicalInfo ? (
                 <div className="mt-4 space-y-3 text-sm leading-8 text-slate-700">
                   {profileDescription ? <p>{profileDescription}</p> : null}

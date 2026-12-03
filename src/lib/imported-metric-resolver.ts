@@ -236,7 +236,7 @@ export const metricFieldDefinitions = {
     uiCards: ["specialtyDashboard.expectedOpenings"]
   },
   expectedOpenings2026: {
-    label: "צפי משרות חדשות ב-2026",
+    label: "צפי משרות חדשות ב-2027",
     importedKeys: ["צפי תקנים חדשים ב2026"],
     dbKeys: ["expectedOpenings2026"],
     uiCards: ["departmentMain.expectedOpenings"]

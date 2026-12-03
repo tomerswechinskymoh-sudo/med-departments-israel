@@ -850,7 +850,7 @@ export const specialtyMetricDefinitions: SpecialtyMetricDefinition[] = [
 
       const departmentExpectedTotal = sumMetric(departments, "expectedOpenings2026");
       if (departmentExpectedTotal !== null) {
-        return `${formatNumber(departmentExpectedTotal)} ב-2026`;
+        return `${formatNumber(departmentExpectedTotal)} ב-2027`;
       }
 
       const yearlyExpectedTotal = sum(
@@ -862,7 +862,7 @@ export const specialtyMetricDefinitions: SpecialtyMetricDefinition[] = [
         })
       );
 
-      return yearlyExpectedTotal !== null ? `${formatNumber(yearlyExpectedTotal)} ב-2026` : null;
+      return yearlyExpectedTotal !== null ? `${formatNumber(yearlyExpectedTotal)} ב-2027` : null;
     }
   },
   {
