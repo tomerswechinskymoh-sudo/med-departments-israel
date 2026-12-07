@@ -1,5 +1,6 @@
 import { PolicyPage } from "@/components/content/policy-page";
 import policies from "@/content/legal-policies.json";
+import { termsDocument } from "@/lib/terms-document";
 
 export const metadata = {
   title: `${policies.terms.title} | Hitmachut.org`,
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function TermsPage() {
-  return <PolicyPage document={policies.terms} />;
+  return <PolicyPage document={termsDocument} />;
 }

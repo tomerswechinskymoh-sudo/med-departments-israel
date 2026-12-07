@@ -1,4 +1,6 @@
 import { recordMarketingConsent } from "@/lib/server/marketing";
+import { recordTermsConsent } from "@/lib/server/terms-consent";
+import { TERMS_VERSION } from "@/lib/terms-consent";
 import { NextResponse } from "next/server";
 import { RoleKey, UploadedFileCategory, VerificationStatus } from "@prisma/client";
 import { createAuditLog } from "@/lib/audit";
@@ -34,6 +36,9 @@ export async function POST(request: Request) {
   const formData = await request.formData().catch(() => null);
   if (!formData) {
     return NextResponse.json({ error: "קלט לא תקין." }, { status: 400 });
+  }
+  if (formData.get("termsVersion") !== TERMS_VERSION) {
+    return NextResponse.json({ error: "תנאי השימוש עודכנו. יש לרענן את העמוד ולאשר את התנאים העדכניים." }, { status: 400 });
   }
 
   const proofFile = readOptionalFormFile(formData.get("verificationProof"));
@@ -176,6 +181,7 @@ export async function POST(request: Request) {
         });
 
     await recordMarketingConsent(tx, userRecord.id, parsed.data.marketingConsent, "signup");
+    await recordTermsConsent(tx, { type: "user", id: userRecord.id }, "signup");
 
     const proof = await storeUploadedFile(tx, {
       file: proofFile,

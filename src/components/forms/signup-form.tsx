@@ -2,6 +2,8 @@
 import { SITE_RESPONSIBILITY } from "@/lib/site-responsibility";
 import { MARKETING_CONSENT_COPY, SERVICE_EMAIL_COPY } from "@/lib/marketing-consent";
 import { ProductIcon } from "@/components/ui/product-icon";
+import { TermsNotice } from "@/components/content/terms-notice";
+import { TERMS_VERSION } from "@/lib/terms-consent";
 import Link from "next/link";
 
 
@@ -295,6 +297,7 @@ export function SignupForm({
     formData.set("proofConfirmed", String(values.proofConfirmed));
     formData.set("marketingConsent", String(values.marketingConsent));
     formData.set("privacyVerificationConsent", String(values.privacyVerificationConsent));
+    formData.set("termsVersion", TERMS_VERSION);
     formData.set("verificationProof", verificationProof);
     formData.set("studentTrack", values.studentTrack ?? "");
     formData.set("studentYear", normalizeOptional(values.studentYear));
@@ -785,6 +788,11 @@ export function SignupForm({
         <p className="text-xs text-rose-600">{errors.proofConfirmed.message}</p>
       ) : null}
 
+      <section aria-labelledby="signup-terms-title" className="space-y-3 rounded-2xl border border-brand-100 bg-white p-4">
+        <h2 id="signup-terms-title" className="text-lg font-bold">תנאי שימוש</h2>
+        <TermsNotice />
+        <p className="text-xs leading-6 text-slate-600">עם השלמת ההרשמה, האישור, מועדו וגרסת התנאים יישמרו בחשבון.</p>
+      </section>
       <label className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-white px-4 py-3 text-sm leading-6 text-slate-700">
         <input
           {...register("privacyVerificationConsent")}
@@ -792,12 +800,12 @@ export function SignupForm({
           className="mt-1 h-4 w-4 rounded border-brand-200 text-brand-700"
         />
         <span>
-          אני מאשר/ת את{" "}
-          <Link className="underline" href="/terms">
-            תנאי השימוש
+          אני מאשר/ת את תנאי השימוש המפורטים לעיל, את{" "}
+          <Link className="underline" href="/terms" target="_blank" rel="noopener noreferrer">
+            תנאי השימוש המלאים
           </Link>
-          ,{" "}
-          <Link className="underline" href="/privacy">
+          , את{" "}
+          <Link className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">
             מדיניות הפרטיות
           </Link>{" "}
           ועיבוד המידע לצורכי אימות, לרבות שמירת מסמך אימות ההרשמה עד להחלטה ומחיקתו מהמערכת הפעילה עם אישור או חסימה

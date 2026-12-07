@@ -5,6 +5,8 @@ export const metadata = {
 import { PageIntro } from "@/components/ui/page-intro";
 
 import { getSession } from "@/lib/auth";
+import { hasSearchConsent } from "@/lib/server/terms-consent";
+import { DepartmentTermsGate } from "@/components/departments/department-terms-gate";
 import { getExperienceDirectoryData } from "@/server/staz-survey/directory";
 import { getSourceVisibility } from "@/lib/server/source-visibility";
 import { departmentFilterSchema } from "@/lib/validation";
@@ -67,9 +69,12 @@ export default async function DepartmentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [session, availableFilters, rawSearchParams, reviewDepartments] =
+  const session = await getSession();
+  if (!(await hasSearchConsent(session?.userId))) {
+    return <PageShell><DepartmentTermsGate /></PageShell>;
+  }
+  const [availableFilters, rawSearchParams, reviewDepartments] =
     await Promise.all([
-      getSession(),
       getDirectoryFilters(),
       searchParams,
       getDepartmentOptions(),

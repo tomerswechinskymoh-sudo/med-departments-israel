@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { prisma } from '../../src/lib/prisma';
+import { TERMS_VERSION } from '../../src/lib/terms-consent';
 import { decideRegistration } from '../../src/lib/server/registration-decision';
 import { changeMarketingConsent, sendMarketingEmail, unsubscribeToken, readUnsubscribeToken } from '../../src/lib/server/marketing';
 import { sendTransactionalEmail } from '../../src/lib/services/email';
@@ -117,7 +118,7 @@ test('signup service delivery does not require marketing and mandatory experienc
  global.fetch=async()=>{serviceSent++;return new Response('{}',{status:200});}; console.info=()=>{};
  try {
   const data=new FormData(); for(const key of ['phone','studentTrack','studentYear','medicalFaculty','onboardingInstitutionId','onboardingDepartmentId','experienceContributionStatus','experienceContributionCategory']) data.set(key,'');const email=`${randomUUID()}@example.invalid`;
-  for(const [k,v] of Object.entries({fullName:'Synthetic test',email,password:'Synthetic12345!',confirmPassword:'Synthetic12345!',roleStatus:'other',proofConfirmed:'true',privacyVerificationConsent:'true',marketingConsent:'false'})) data.set(k,v);
+  for(const [k,v] of Object.entries({fullName:'Synthetic test',email,password:'Synthetic12345!',confirmPassword:'Synthetic12345!',roleStatus:'other',proofConfirmed:'true',privacyVerificationConsent:'true',marketingConsent:'false',termsVersion:TERMS_VERSION})) data.set(k,v);
   data.set('verificationProof',new File(['%PDF synthetic'],'synthetic.pdf',{type:'application/pdf'}));
   const response=await POST(new Request('http://localhost/api/auth/signup',{method:'POST',body:data}));assert.equal(response.status,200, await response.text());assert.equal(serviceSent,1);
   const created=await prisma.user.findUniqueOrThrow({where:{email}});assert.equal(created.marketingConsent,false);assert.equal(created.marketingConsentSource,'signup');assert.equal(await prisma.uploadedFile.count({where:{uploadedByUserId:created.id,category:'USER_VERIFICATION_PROOF'}}),1);
