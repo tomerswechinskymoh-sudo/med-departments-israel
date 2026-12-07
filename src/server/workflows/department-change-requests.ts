@@ -1,3 +1,5 @@
+import { recordCorrection, lockDepartment, departmentValues } from '@/server/department-editors/corrections';
+import type { CorrectionValues } from '@/lib/department-correction-fields';
 import { ContentStatus, Prisma, SubmissionStatus } from "@prisma/client";
 import { departmentEditorSchema } from "@/lib/validation";
 
@@ -25,22 +27,18 @@ export function buildDepartmentChangeSummary(payload: DepartmentChangePayload) {
 export async function applyDepartmentChangePayload(
   tx: PrismaLike,
   payload: DepartmentChangePayload,
-  submittedByUserId: string
+  submittedByUserId: string,
+  reviewedByUserId = submittedByUserId
 ) {
   const parsed = parseDepartmentPayload(payload);
 
-  await tx.department.update({
-    where: {
-      id: parsed.departmentId
-    },
-    data: {
-      shortSummary: parsed.shortSummary,
-      about: parsed.about,
-      practicalInfo: parsed.practicalInfo,
-      publicContactEmail: parsed.publicContactEmail,
-      publicContactPhone: parsed.publicContactPhone
-    }
-  });
+  await lockDepartment(tx, parsed.departmentId);
+  const before = await departmentValues(tx, parsed.departmentId);
+  const changes: CorrectionValues = {};
+  for (const key of ['shortSummary', 'about', 'practicalInfo', 'publicContactEmail', 'publicContactPhone'] as const) {
+    if (parsed[key] !== undefined && parsed[key] !== before[key]) changes[key] = parsed[key];
+  }
+  if (Object.keys(changes).length) await recordCorrection(tx, submittedByUserId, parsed.departmentId, changes, reviewedByUserId);
 
   await tx.departmentHead.deleteMany({
     where: {

@@ -1,3 +1,7 @@
+import { preserveDepartmentImport, sendDepartmentImportEmails } from "@/server/department-editors/import-reviews";
+import { lockDepartment } from "@/server/department-editors/corrections";
+import { editableMetricDefinitions, editorMetricValue } from "@/lib/department-editor-fields";
+import type { CorrectionValues } from "@/lib/department-correction-fields";
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -1310,6 +1314,7 @@ async function hideDepartmentsAbsentFromLatestMasterDept(
         not: null,
         notIn: input.importedStableKeys
       },
+      fieldOverrides: { none: {} },
       NOT: {
         OR: [
           { residentsCount: 0 },
@@ -1335,28 +1340,33 @@ async function hideDepartmentsAbsentFromLatestMasterDept(
     const chunk = staleDepartments.slice(index, index + 50);
     const ids = chunk.map((department) => department.id);
 
-    await db.department.updateMany({
+    await db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Department" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+      const eligible = await tx.department.findMany({ where: { id: { in: ids }, fieldOverrides: { none: {} } }, select: { id: true } });
+      const eligibleIds = eligible.map(row => row.id);
+      if (!eligibleIds.length) return;
+    await tx.department.updateMany({
       where: {
         id: {
-          in: ids
+          in: eligibleIds
         }
       },
       data: {
         residentsCount: 0
       }
     });
-    await db.departmentMetric.deleteMany({
+    await tx.departmentMetric.deleteMany({
       where: {
         departmentId: {
-          in: ids
+          in: eligibleIds
         },
         metricKey: {
           in: ["מספר_מתמחים", "residentsCount", "activeResidentsCount"]
         }
       }
     });
-    await db.departmentMetric.createMany({
-      data: ids.map((departmentId) => ({
+    await tx.departmentMetric.createMany({
+      data: eligibleIds.map((departmentId) => ({
         departmentId,
         metricKey: "מספר_מתמחים",
         label: "מספר מתמחים",
@@ -1366,6 +1376,8 @@ async function hideDepartmentsAbsentFromLatestMasterDept(
         sourceNotes: "לא הופיע בייבוא MASTER_Dept.csv האחרון; מוסתר מעמודים ציבוריים."
       }))
     });
+
+    }, { timeout: 30000 });
 
     console.log(
       `[import:master-csv] hidden stale Master_Dept rows ${Math.min(index + chunk.length, staleDepartments.length)}/${staleDepartments.length}`
@@ -1441,6 +1453,8 @@ async function importDepartmentCsv(
           subDepartment,
           stableKey: rowKey ?? stableKey([institutionName, specialtyName, subDepartment || specialtyName])
         });
+        await lockDepartment(tx, department.id);
+        Object.assign(department, await tx.department.findUniqueOrThrow({ where: { id: department.id } }));
         const websiteUrl = cleanTextImportCell(row.get("אתר_מחלקה"));
         const applicationUrl = cleanTextImportCell(row.get("לינק להגשת מועמדות"));
         const description = cleanTextImportCell(row.get("כמה מילים על המערך"));
@@ -1534,6 +1548,15 @@ async function importDepartmentCsv(
           await tx.departmentYearlyMetric.createMany({ data: yearlyRows });
         }
 
+        const incoming: CorrectionValues = {};
+        for (const [key, value] of Object.entries({ about: description, shortSummary: description ? description.slice(0, 220) : null, contactName, publicContactEmail: contactEmail, publicContactPhone: contactPhone, residentsCount: residentsCount.value === null ? null : Math.round(residentsCount.value) })) {
+          if (value !== null && value !== undefined) incoming[key] = value;
+        }
+        for (const key of Object.keys(editableMetricDefinitions) as (keyof typeof editableMetricDefinitions)[]) {
+          const value = editorMetricValue(metricRows.map(m => ({ metricKey: m.metricKey, value: m.value ?? null, rawValue: m.rawValue })), key);
+          if (value !== null && value !== '') incoming[key] = value;
+        }
+        await preserveDepartmentImport(tx, department.id, batch.id, incoming);
         imported += 1;
         await logRow(tx, {
           batchId: batch.id,
@@ -1547,7 +1570,7 @@ async function importDepartmentCsv(
           normalizedSpecialtyId: specialty.id,
           normalizedDepartmentId: department.id
         });
-      }, { timeout: 15000 });
+      }, { timeout: 30000 });
     } catch (error) {
       failed += 1;
       errors.push(error instanceof Error ? error.message : "Unknown department import error");
@@ -1604,7 +1627,15 @@ async function importDepartmentCsv(
     }
   });
 
-  return { batchId: batch.id, imported, failed, staleHidden, rows: selectedRows.length, totalRows: table.rows.length };
+  if (!options.limit && !options.fromRow && importedStableKeys.size) {
+    const missingEdited = await db.department.findMany({ where: { OR: [{ importStableKey: null }, { importStableKey: { notIn: Array.from(importedStableKeys) } }], fieldOverrides: { some: {} } }, select: { id: true } });
+    for (const department of missingEdited) await db.$transaction(async tx => {
+      await lockDepartment(tx, department.id);
+      await preserveDepartmentImport(tx, department.id, batch.id, {}, true);
+    }, { timeout: 30000 });
+  }
+  const notifications = await sendDepartmentImportEmails(db);
+  return { batchId: batch.id, imported, failed, staleHidden, rows: selectedRows.length, totalRows: table.rows.length, notifications };
 }
 
 function sourcePathForUploadKind(kind: MasterCsvUploadKind) {

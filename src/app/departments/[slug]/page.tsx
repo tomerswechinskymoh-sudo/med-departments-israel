@@ -2356,7 +2356,7 @@ export default async function DepartmentDetailsPage({
           />
         ) : null}
 
-        {editorAccess && <Link href={`/my-departments/${department.id}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">עריכת נתוני המחלקה וועדות</Link>}
+        {editorAccess && <div className="flex flex-wrap gap-3"><Link href={`/my-departments/${department.id}#department-description`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">עריכת תיאור ופרטי קשר</Link><Link href={`/my-departments/${department.id}#department-metrics`} className="inline-flex min-h-12 items-center rounded-lg border border-brand-100 bg-white px-5 font-bold">עריכת נתוני המחלקה וועדות</Link></div>}
         <DepartmentCommittees departmentIds={arrayDepartments.length ? arrayDepartments.map(d => d.id) : [department.id]} />
 
         {profileKpis.length > 0 && <section className="profile-kpi-strip" aria-label="נתונים מרכזיים במחלקה">{profileKpis.map(metric => <DataMetricCard key={metric.id} {...metric} />)}</section>}

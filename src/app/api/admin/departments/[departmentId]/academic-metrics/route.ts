@@ -1,3 +1,5 @@
+import { recordCorrection, lockDepartment } from '@/server/department-editors/corrections';
+import type { CorrectionValues } from '@/lib/department-correction-fields';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getSession } from '@/lib/auth';
@@ -15,17 +17,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ de
   const department = await prisma.department.findUnique({ where: { id: departmentId }, select: { id: true, slug: true } });
   if (!department) return NextResponse.json({ error: 'המחלקה לא נמצאה.' }, { status: 404 });
   const values = await prisma.$transaction(async tx => {
+    await lockDepartment(tx, departmentId);
     const before = await tx.departmentMetric.findMany({ where: { departmentId, metricKey: { in: academicMetricDefinitions.map(metric => metric.key) } } });
-    for (const { key, label } of academicMetricDefinitions) {
-      const value = parsed.data[key];
-      // Leave absent values absent; do not generate placeholder database records.
-      if (value === null && !before.some(metric => metric.metricKey === key)) continue;
-      const data = { value, rawValue: value === null ? null : String(value), unit: '%', sourceNotes: 'נתון מחלקתי שהוזן על ידי מנהל האתר', lastUpdated: new Date() };
-      await tx.departmentMetric.upsert({ where: { departmentId_metricKey: { departmentId, metricKey: key } }, create: { departmentId, metricKey: key, label, ...data }, update: data });
+    const changes: CorrectionValues = {};
+    const previous = departmentAcademicValues(before);
+    for (const { key } of academicMetricDefinitions) {
+      if (parsed.data[key] !== previous[key]) changes[key] = parsed.data[key];
     }
+    if (Object.keys(changes).length) await recordCorrection(tx, session.userId, departmentId, changes, session.userId);
     await tx.auditLog.create({ data: { actorUserId: session.userId, action: 'admin.department_academic_metrics_updated', entityType: 'Department', entityId: departmentId, metadata: { before: departmentAcademicValues(before), after: parsed.data } } });
     return parsed.data;
-  });
+  }, { timeout: 30000 });
   revalidatePublicDataCache();
   revalidatePath(`/departments/${department.slug}`);
   revalidatePath(`/admin/departments/${departmentId}`);

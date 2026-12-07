@@ -601,6 +601,9 @@ model MetricExplanationOverride {
 }
 
 model Department {
+  editReviews DepartmentEditReview[]
+  fieldOverrides DepartmentFieldOverride[]
+  importReviews DepartmentImportReview[]
   editorGrants DepartmentEditorGrant[]
   committees DepartmentCommittee[]
   id                                String                                       @id @default(cuid())
@@ -689,6 +692,63 @@ model DepartmentEditorGrant {
   department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   @@id([userId, departmentId])
   @@index([departmentId, active])
+}
+
+model DepartmentEditReview {
+  id String @id @default(cuid())
+  departmentId String @map("department_id")
+  submittedByUserId String @map("submitted_by_user_id")
+  reviewedByUserId String? @map("reviewed_by_user_id")
+  previousValues Json @map("previous_values")
+  previousOverrides Json @map("previous_overrides")
+  changes Json
+  finalChanges Json? @map("final_changes")
+  status SubmissionStatus @default(PENDING_REVIEW)
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  overrides DepartmentFieldOverride[]
+  @@index([status, createdAt])
+  @@index([departmentId, createdAt])
+}
+
+model DepartmentFieldOverride {
+  departmentId String @map("department_id")
+  fieldKey String @map("field_key")
+  value Json
+  editedByUserId String @map("edited_by_user_id")
+  reviewId String @map("review_id")
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  review DepartmentEditReview @relation(fields: [reviewId], references: [id])
+  @@id([departmentId, fieldKey])
+  @@index([editedByUserId])
+}
+
+model DepartmentImportReview {
+  id String @id @default(cuid())
+  batchId String @map("batch_id")
+  departmentId String @map("department_id")
+  recipientUserId String @map("recipient_user_id")
+  importedValues Json @map("imported_values")
+  currentValues Json @map("current_values")
+  versions Json
+  absentFromFile Boolean @default(false) @map("absent_from_file")
+  status String @default("PENDING")
+  response Json?
+  emailState String @default("PENDING") @map("email_state")
+  emailAttempts Int @default(0) @map("email_attempts")
+  emailLeaseAt DateTime? @map("email_lease_at")
+  emailSentAt DateTime? @map("email_sent_at")
+  lastEmailError String? @map("last_email_error")
+  createdAt DateTime @default(now()) @map("created_at")
+  resolvedAt DateTime? @map("resolved_at")
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  @@unique([batchId, departmentId, recipientUserId])
+  @@index([recipientUserId, status])
+  @@index([emailState, createdAt])
 }
 
 model DepartmentCommittee {

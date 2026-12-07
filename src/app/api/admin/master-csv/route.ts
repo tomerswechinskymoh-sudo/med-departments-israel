@@ -1,3 +1,5 @@
+import { masterUploadText } from "@/lib/server/master-upload-file";
+import { isEditorSameOrigin } from "@/lib/department-editor-fields";
 import crypto from "crypto";
 import fs from "fs/promises";
 import os from "os";
@@ -14,6 +16,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const SOURCE_FILE_BY_KIND: Record<MasterCsvUploadKind, string> = {
@@ -26,18 +29,18 @@ async function readCsvFile(formData: FormData, fieldName: string, kind: MasterCs
   if (!(file instanceof File) || file.size === 0) return null;
 
   const fileName = file.name || fieldName;
-  if (!/\.csv$/i.test(fileName)) {
-    throw new Error(`יש להעלות קובץ CSV עבור ${kind === "spec" ? "MASTER_Spec" : "MASTER_Dept"}.`);
+  if (!/\.(csv|xlsx)$/i.test(fileName)) {
+    throw new Error(`יש להעלות קובץ CSV או XLSX עבור ${kind === "spec" ? "MASTER_Spec" : "MASTER_Dept"}.`);
   }
 
   if (file.size > MAX_FILE_BYTES) {
-    throw new Error("קובץ CSV גדול מדי. המגבלה היא 8MB.");
+    throw new Error("הקובץ גדול מדי. המגבלה היא 8MB.");
   }
 
   return {
     kind,
     fileName,
-    text: await file.text()
+    text: await masterUploadText(file, kind)
   };
 }
 
@@ -98,7 +101,7 @@ async function createPreImportBackups(
 export async function POST(request: Request) {
   const session = await getSession();
 
-  if (!session || session.role !== "admin") {
+  if (!session || session.role !== "admin" || !isEditorSameOrigin(request)) {
     return NextResponse.json({ error: "גישה נדחתה." }, { status: 403 });
   }
 
@@ -114,7 +117,7 @@ export async function POST(request: Request) {
     ).filter((upload): upload is { kind: MasterCsvUploadKind; fileName: string; text: string } => Boolean(upload));
 
     if (uploads.length === 0) {
-      return NextResponse.json({ error: "לא נבחר קובץ CSV." }, { status: 400 });
+      return NextResponse.json({ error: "לא נבחר קובץ CSV או XLSX." }, { status: 400 });
     }
 
     const knownSpecialties = uploads.some((upload) => upload.kind === "spec")

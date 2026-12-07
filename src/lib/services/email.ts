@@ -1,4 +1,5 @@
 export type TransactionalEmailInput = {
+  idempotencyKey?: string;
   to: string;
   subject: string;
   html: string;
@@ -60,6 +61,7 @@ export async function sendTransactionalEmail(input: TransactionalEmailInput) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       Authorization: `Bearer ${resendApiKey}`
     },
     signal: AbortSignal.timeout(12000),

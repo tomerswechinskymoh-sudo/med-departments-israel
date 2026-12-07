@@ -1,3 +1,4 @@
+import { isEditorSameOrigin } from "@/lib/department-editor-fields";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
@@ -12,7 +13,7 @@ export async function POST(
 ) {
   const session = await getSession();
 
-  if (!session || session.role !== "admin") {
+  if (!session || session.role !== "admin" || !isEditorSameOrigin(request)) {
     return NextResponse.json({ error: "גישה נדחתה." }, { status: 403 });
   }
 
@@ -49,7 +50,7 @@ export async function POST(
 
   await prisma.$transaction(async (tx) => {
     await applyDepartmentChangePayload(tx, parsed.data, session.userId);
-  });
+  }, { timeout: 30000 });
 
   await createAuditLog({
     actorUserId: session.userId,

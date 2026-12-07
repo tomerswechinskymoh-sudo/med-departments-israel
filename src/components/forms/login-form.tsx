@@ -12,7 +12,7 @@ import { loginSchema } from "@/lib/validation";
 
 type FormValues = z.infer<typeof loginSchema>;
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo?: string }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -71,7 +71,7 @@ export function LoginForm() {
         }
 
 
-        router.replace("/departments");
+        router.replace(returnTo ?? "/departments");
         router.refresh();
       } catch {
         setFormError("לא ניתן להתחבר כרגע. בדקו את החיבור ונסו שוב.");

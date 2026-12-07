@@ -62,7 +62,7 @@ export default async function LoginPage({
             </p>
           ) : null}
           <div className="mt-6">
-            <LoginForm />
+            <LoginForm returnTo={typeof params.next === "string" && /^\/my-departments\/import-updates\/[a-zA-Z0-9_-]+$/.test(params.next) ? params.next : undefined} />
           </div>
           <p className="account-signup-link mt-6 text-center text-sm text-slate-600">
             אין לכם חשבון?{" "}

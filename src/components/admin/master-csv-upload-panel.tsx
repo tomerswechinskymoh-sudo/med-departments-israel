@@ -350,18 +350,18 @@ export function MasterCsvUploadPanel() {
       <div>
         <h2 className="text-xl font-black text-ink">העלאת קבצי MASTER</h2>
         <p className="mt-2 text-sm leading-7 text-slate-600">
-          מעלים קובץ אחד או שניים, מקבלים תצוגת בדיקה, ורק לאחר אישור מפעילים את הייבוא.
+          מעלים קובץ CSV או Excel במבנה MASTER, מקבלים תצוגת בדיקה, ורק לאחר אישור מפעילים את הייבוא. תיקונים ידניים נשמרים; לאחר ייבוא נתוני מחלקות נשלח לעורכים מייל להשוואה ואישור.
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <label className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-          <span className="text-sm font-black text-ink">MASTER_Spec.csv</span>
-          <input name="specFile" type="file" accept=".csv,text/csv" className="mt-3 block w-full text-sm" />
+          <span className="text-sm font-black text-ink">MASTER_Spec — CSV או Excel</span>
+          <input name="specFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="mt-3 block w-full text-sm" />
         </label>
         <label className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-          <span className="text-sm font-black text-ink">MASTER_Dept.csv</span>
-          <input name="deptFile" type="file" accept=".csv,text/csv" className="mt-3 block w-full text-sm" />
+          <span className="text-sm font-black text-ink">MASTER_Dept — CSV או Excel</span>
+          <input name="deptFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="mt-3 block w-full text-sm" />
         </label>
       </div>
 
@@ -379,7 +379,7 @@ export function MasterCsvUploadPanel() {
             }
           }}
         >
-          Apply import
+          החלת הייבוא
         </Button>
       </div>
 
@@ -397,6 +397,7 @@ export function MasterCsvUploadPanel() {
         </div>
       ) : null}
 
+      {payload?.action === "apply" && payload.result && <p className="text-sm leading-7">הייבוא הסתיים. ניתן לעקוב אחר המיילים והתשובות ב<a href="/admin/department-corrections" className="underline">תיקוני מחלקות ועדכוני קבצים</a>.</p>}
       {payload?.action === "apply" && payload.result ? (
         <pre className="max-h-72 overflow-auto rounded-2xl bg-slate-950 p-4 text-left text-xs text-slate-100" dir="ltr">
           {JSON.stringify(payload.result, null, 2)}

@@ -1,3 +1,4 @@
+import { recordCorrection } from './corrections';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { committeeSchema, departmentSaveSchema, editableMetricDefinitions, editorGrantSchema } from '@/lib/department-editor-fields';
@@ -40,21 +41,9 @@ export async function saveDepartmentEdits(userId: string, departmentId: string, 
     const before = await tx.department.findUnique({ where: { id: departmentId }, include: { metrics: true } });
     if (!before) throw new EditorError(404, 'המחלקה לא נמצאה.');
     if (before.updatedAt.toISOString() !== version) throw new EditorError(409, 'נתוני המחלקה השתנו. יש לרענן את העמוד לפני שמירה.');
-    const data: Prisma.DepartmentUpdateInput = { updatedAt: new Date() };
-    for (const field of ['shortSummary', 'about', 'contactName', 'publicContactEmail', 'publicContactPhone', 'residentsCount'] as const) {
-      if (field in changes) Object.assign(data, { [field]: changes[field] });
-    }
-    for (const field of Object.keys(editableMetricDefinitions) as (keyof typeof editableMetricDefinitions)[]) {
-      if (!(field in changes)) continue;
-      const definition = editableMetricDefinitions[field];
-      const raw = changes[field];
-      const numbers = typeof raw === 'string' ? raw.split(/[-–]/).map(Number) : null;
-      const value = numbers ? numbers.reduce((a, b) => a + b, 0) / numbers.length : raw as number | null;
-      const metricData = { value, rawValue: raw === null ? null : String(raw), unit: definition.unit, sourceNotes: 'נתון שעודכן על ידי עורך מורשה של המחלקה', lastUpdated: new Date() };
-      await tx.departmentMetric.updateMany({ where: { departmentId, metricKey: { in: [...definition.aliases] } }, data: metricData });
-      await tx.departmentMetric.upsert({ where: { departmentId_metricKey: { departmentId, metricKey: definition.key } }, create: { departmentId, metricKey: definition.key, label: definition.label, ...metricData }, update: metricData });
-    }
-    const updated = await tx.department.update({ where: { id: departmentId }, data });
+    const actor = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { roleKey: true } });
+    await recordCorrection(tx, userId, departmentId, changes, actor.roleKey === 'ADMIN' ? userId : undefined);
+    const updated = await tx.department.findUniqueOrThrow({ where: { id: departmentId } });
     await tx.auditLog.create({ data: { actorUserId: userId, action: 'department_editor.data_updated', entityType: 'Department', entityId: departmentId, metadata: JSON.parse(JSON.stringify({ before: { shortSummary: before.shortSummary, about: before.about, contactName: before.contactName, publicContactEmail: before.publicContactEmail, publicContactPhone: before.publicContactPhone, residentsCount: before.residentsCount, metrics: before.metrics.filter(m => Object.entries(editableMetricDefinitions).some(([field, d]) => field in changes && ([d.key, ...d.aliases] as string[]).includes(m.metricKey))) }, changes })) } });
     return { version: updated.updatedAt.toISOString(), slug: updated.slug };
   }, { timeout: 20000, maxWait: 10000 });
