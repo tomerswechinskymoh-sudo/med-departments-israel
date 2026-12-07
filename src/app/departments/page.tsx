@@ -70,7 +70,9 @@ export default async function DepartmentsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await getSession();
-  if (!(await hasSearchConsent(session?.userId))) {
+  // Registration already requires agreement; only signed-out visitors see the gate.
+  // Older accounts are exempt too, without inventing historical consent records.
+  if (!session && !(await hasSearchConsent())) {
     return <PageShell><DepartmentTermsGate /></PageShell>;
   }
   const [availableFilters, rawSearchParams, reviewDepartments] =

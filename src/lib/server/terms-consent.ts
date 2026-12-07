@@ -29,8 +29,22 @@ export async function hasSearchConsent(userId?: string | null) {
   const token = (await cookies()).get(TERMS_BROWSER_COOKIE)?.value;
   const subject = consentSubject(userId, token);
   if (!subject) return false;
-  return Boolean(await prisma.auditLog.findUnique({
+  const searchAcceptance = await prisma.auditLog.findUnique({
     where: { id: searchConsentId(subject) }, select: { id: true },
+  });
+  if (searchAcceptance) return true;
+  if (!userId) return false;
+  return Boolean(await prisma.auditLog.findFirst({
+    where: {
+      actorUserId: userId,
+      action: "terms.accepted",
+      AND: [
+        { metadata: { path: ["source"], equals: "signup" } },
+        { metadata: { path: ["version"], equals: TERMS_VERSION } },
+        { metadata: { path: ["accepted"], equals: true } },
+      ],
+    },
+    select: { id: true },
   }));
 }
 

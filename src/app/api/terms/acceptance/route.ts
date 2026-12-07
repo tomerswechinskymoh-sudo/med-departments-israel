@@ -10,7 +10,9 @@ import { consentSubject, hasSearchConsent, recordTermsConsent, TERMS_BROWSER_COO
 export async function GET() {
   try {
     const session = await getSession();
-    return NextResponse.json({ accepted: await hasSearchConsent(session?.userId), version: TERMS_VERSION }, {
+    const accepted = await hasSearchConsent(session?.userId);
+    // Exemption from the prompt is distinct from a documented acceptance event.
+    return NextResponse.json({ accepted, required: !session && !accepted, version: TERMS_VERSION }, {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch {

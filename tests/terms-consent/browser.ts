@@ -112,21 +112,33 @@ try {
   const user = await newUser();
   await prisma.$transaction(tx => recordTermsConsent(tx, { type: "user", id: user.id }, "signup"));
   const account = await authenticated(user.id);
-  // Even a valid anonymous cookie must not authorize the signed-in account.
+  // Registration consent suffices, including on a second device without a browser cookie.
   await account.addCookies([{ name: TERMS_BROWSER_COOKIE, value: cookie.value, url: base }]);
-  assert.equal((await (await account.request.get(base + "/api/terms/acceptance")).json()).accepted, false);
+  assert.deepEqual(await (await account.request.get(base + "/api/terms/acceptance")).json(), { accepted: true, required: false, version: TERMS_VERSION });
   const accountPage = await account.newPage();
   await accountPage.goto(base + "/departments");
-  await accountPage.getByRole("dialog").waitFor();
-  assert.equal((await api(account, { ...accepted, userId: "forged-client-user-id" })).status(), 200);
-  const userRecord = await prisma.auditLog.findUniqueOrThrow({ where: { id: searchConsentId({ type: "user", id: user.id }) } });
-  assert.equal(userRecord.actorUserId, user.id);
+  await accountPage.locator("#department-results").waitFor();
+  assert.equal(await accountPage.getByRole("dialog").count(), 0);
+  assert.equal(await prisma.auditLog.count({ where: { id: searchConsentId({ type: "user", id: user.id }) } }), 0);
   const otherDevice = await authenticated(user.id);
-  assert.equal((await (await otherDevice.request.get(base + "/api/terms/acceptance")).json()).accepted, true);
+  assert.deepEqual(await (await otherDevice.request.get(base + "/api/terms/acceptance")).json(), { accepted: true, required: false, version: TERMS_VERSION });
+  const otherDevicePage = await otherDevice.newPage();
+  await otherDevicePage.goto(base + "/departments");
+  await otherDevicePage.locator("#department-results").waitFor();
+  assert.equal(await otherDevicePage.getByRole("dialog").count(), 0);
   const second = await newUser();
   const otherAccount = await authenticated(second.id);
-  assert.equal((await (await otherAccount.request.get(base + "/api/terms/acceptance")).json()).accepted, false);
-  pass("signup and search consent are separate; account consent works across browsers and cannot be inherited or forged");
+  await otherAccount.addCookies([{ name: TERMS_BROWSER_COOKIE, value: cookie.value, url: base }]);
+  assert.deepEqual(await (await otherAccount.request.get(base + "/api/terms/acceptance")).json(), { accepted: false, required: false, version: TERMS_VERSION });
+  const legacyPage = await otherAccount.newPage();
+  await legacyPage.goto(base + "/departments");
+  await legacyPage.locator("#department-results").waitFor();
+  assert.equal(await legacyPage.getByRole("dialog").count(), 0);
+  assert.equal(await prisma.auditLog.count({ where: { actorUserId: second.id, action: "terms.accepted" } }), 0);
+  await otherDevice.clearCookies();
+  await otherDevicePage.reload();
+  await otherDevicePage.getByRole("dialog", { name: "תנאי שימוש", exact: true }).waitFor();
+  pass("signup consent skips the search prompt across devices; existing accounts are exempt without fabricated records; signed-out visitors still see the gate");
 
   const rollbackUser = await newUser();
   await assert.rejects(prisma.$transaction(async tx => {
