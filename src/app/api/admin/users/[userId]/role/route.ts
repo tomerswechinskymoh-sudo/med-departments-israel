@@ -29,6 +29,8 @@ export async function POST(
   try {
     await setManagedUserRole(session.userId, userId, parsed.data.role);
     revalidatePath('/admin');
+    revalidatePath('/admin/users');
+    revalidatePath('/admin/department-editors');
     revalidatePath('/dashboard');
     return NextResponse.json({ message: 'תפקיד המשתמש עודכן.' });
   } catch (error) {

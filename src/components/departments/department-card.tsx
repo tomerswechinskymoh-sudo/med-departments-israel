@@ -1,3 +1,5 @@
+import { DepartmentContributionBadge } from './department-contribution';
+import type { ContributionSummary } from '@/lib/department-contribution';
 import Link from "next/link";
 
 import { ProductIcon } from "@/components/ui/product-icon";
@@ -185,6 +187,7 @@ export function DepartmentCard({
     candidatePreferences?: string | null;
     sourceNotes?: string | null;
     dataLastUpdated?: string | Date | null;
+    contribution?: ContributionSummary | null;
     isFavorite?: boolean;
     coverImageUrl?: string | null;
     isArrayCard?: boolean;
@@ -333,6 +336,8 @@ export function DepartmentCard({
               </div>
             </>
           )}
+
+          <DepartmentContributionBadge contribution={department.contribution} isArray={department.isArrayCard} />
 
           {!isRow ? (
             <>

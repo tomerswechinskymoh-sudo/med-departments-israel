@@ -1,8 +1,11 @@
+import { queueRegistrationNotification, registrationNotificationKey, tryAdminNotification } from '@/lib/server/admin-notifications';
 import { NextResponse } from "next/server";
 import { VerificationStatus } from "@prisma/client";
 import { createAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const rateLimit = checkRateLimit(request, "verification:email", {
@@ -39,9 +42,12 @@ export async function GET(request: Request) {
       // A late email confirmation must never undo an admin decision or reopen document access.
       ...([VerificationStatus.VERIFIED, VerificationStatus.REJECTED].includes(current.verificationStatus as "VERIFIED" | "REJECTED") ? {} : { verificationStatus: VerificationStatus.PENDING_ADMIN_REVIEW })
     }});
+    if (![VerificationStatus.VERIFIED, VerificationStatus.REJECTED].includes(current.verificationStatus as 'VERIFIED' | 'REJECTED')) await queueRegistrationNotification(tx, current);
     return true;
   });
   if (!updated) return NextResponse.redirect(new URL("/login?verificationError=expired", request.url));
+
+  await tryAdminNotification(registrationNotificationKey(user));
 
   await createAuditLog({
     actorUserId: user.id,

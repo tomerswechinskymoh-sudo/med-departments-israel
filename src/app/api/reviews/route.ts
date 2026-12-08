@@ -1,3 +1,4 @@
+import { queueExperienceNotification, tryAdminNotification } from '@/lib/server/admin-notifications';
 import { NextResponse } from "next/server";
 import {
   Prisma,
@@ -20,6 +21,8 @@ import {
   isDevelopmentEnvironment,
   sendReviewProofRequestEmail
 } from "@/lib/verification";
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   if (!hasValidSameOrigin(request)) {
@@ -163,8 +166,11 @@ export async function POST(request: Request) {
       });
     }
 
+    await queueExperienceNotification(tx, createdSubmission, department);
     return createdSubmission;
   });
+
+  await tryAdminNotification(`experience:${submission.id}`);
 
   await createAuditLog({
     actorUserId: null,

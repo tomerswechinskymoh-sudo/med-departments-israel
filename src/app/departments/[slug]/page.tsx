@@ -1,3 +1,5 @@
+import { getDepartmentContributions } from '@/server/department-editors/contributions';
+import { DepartmentContributionBanner } from '@/components/departments/department-contribution';
 import { DepartmentCommittees, ArrayDepartmentDescriptions } from "@/components/departments/department-committees";
 import { canEditDepartment } from "@/server/department-editors/service";
 import { ACADEMIC_MISSING_VALUE, departmentAcademicValues, formatAcademicPercent } from '@/lib/department-academic-metrics';
@@ -1396,6 +1398,9 @@ export default async function DepartmentDetailsPage({
   const arrayDepartments = isMedicalArrayProfile
     ? (department.medicalArray?.departments ?? [])
     : [];
+  const contributionDepartments = isMedicalArrayProfile ? arrayDepartments : [department];
+  const departmentContributions = await getDepartmentContributions(contributionDepartments.map(item => item.id));
+  const contributionDetails = departmentContributions.map(row => ({ id: row.departmentId, name: contributionDepartments.find(item => item.id === row.departmentId)?.name ?? '', updatedAt: row.updatedAt }));
   const arrayDepartmentPhysicalFlags = arrayDepartments.map(
     (arrayDepartment) =>
       !("countsAsPhysicalDepartment" in arrayDepartment) ||
@@ -2356,6 +2361,7 @@ export default async function DepartmentDetailsPage({
           />
         ) : null}
 
+        <DepartmentContributionBanner departments={contributionDetails} isArray={isMedicalArrayProfile} />
         {editorAccess && <div className="flex flex-wrap gap-3"><Link href={`/my-departments/${department.id}#department-description`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">עריכת תיאור ופרטי קשר</Link><Link href={`/my-departments/${department.id}#department-metrics`} className="inline-flex min-h-12 items-center rounded-lg border border-brand-100 bg-white px-5 font-bold">עריכת נתוני המחלקה וועדות</Link></div>}
         <DepartmentCommittees departmentIds={arrayDepartments.length ? arrayDepartments.map(d => d.id) : [department.id]} />
 

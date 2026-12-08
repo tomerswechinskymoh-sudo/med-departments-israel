@@ -1,3 +1,8 @@
+import { ADMIN_NOTIFICATION_EMAIL } from '@/lib/admin-notification';
+import { after } from 'next/server';
+import { dispatchAdminNotifications } from '@/lib/server/admin-notifications';
+import { prisma } from '@/lib/prisma';
+import { NotificationStatus } from '@/components/admin/notification-status';
 import { residentConditionRows } from "@/lib/resident-conditions";
 import { signupWorkplaceLabel } from "@/lib/signup-workplace";
 import { SourceVisibilityControls } from "@/components/admin/source-visibility-controls";
@@ -141,15 +146,17 @@ function AdminAccordionSection({
   title,
   description,
   actionCount = 0,
+  open = false,
   children
 }: {
   title: string;
   description?: string;
   actionCount?: number;
+  open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details className="group rounded-[1.35rem] border border-brand-100 bg-white/95 shadow-sm">
+    <details open={open} className="group rounded-[1.35rem] border border-brand-100 bg-white/95 shadow-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -174,9 +181,15 @@ function QueueEmpty({ children }: { children: ReactNode }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-600">{children}</p>;
 }
 
-export default async function AdminPage() {
+export const maxDuration = 60;
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ review?: string }> }) {
   await requireAdmin();
-  const data = await getAdminDashboardData();
+  const [data, notificationCount, search] = await Promise.all([getAdminDashboardData(), prisma.adminNotification.count({ where: { status: { not: 'SENT' } } }), searchParams]);
+  if (notificationCount) after(async () => {
+    try { await dispatchAdminNotifications(); }
+    catch { console.error('admin_notification_retry_deferred'); }
+  });
   const pendingContentActions =
     data.stats.pendingReviewSubmissions +
     data.stats.pendingOpeningApprovals +
@@ -190,12 +203,13 @@ export default async function AdminPage() {
   const careerFit = await getCareerFitVisibility();
   return (
     <PageShell className="space-y-6 py-8">
+      <NotificationStatus pending={notificationCount} recipient={ADMIN_NOTIFICATION_EMAIL} />
       <CareerFitVisibilityControl initial={careerFit} />
       <SourceVisibilityControls initial={sourceVisibility} />
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/admin/survey-reviews" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"><span>ניהול תגובות סקר הסטאז׳</span><span aria-hidden="true">←</span></Link>
         <Link href="/admin/department-corrections" className="inline-flex min-h-12 items-center rounded-lg border border-brand-200 px-5 py-3 text-sm font-bold">תיקוני מחלקות ועדכוני קבצים</Link>
-        <Link href="/admin/department-editors" className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 py-3 text-sm font-bold text-white">הרשאות עריכת מחלקה</Link>
+        <a href="/admin/users" className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 py-3 text-sm font-bold text-white">חיפוש משתמשים וניהול הרשאות</a>
         <Link href="/admin/placements" className="inline-flex min-h-11 items-center px-3 text-sm text-brand-800 underline underline-offset-4">בקרת פיילוט סבבים ואלקטיבים</Link>
       </div>
       <SectionHeading
@@ -204,7 +218,7 @@ export default async function AdminPage() {
         description="העמוד מסודר לפי דחיפות: קודם אימותים ודיווחי טעות, אחר כך כלים ותורים נוספים."
       />
 
-      <Card className={`rounded-[1.35rem] ${hasVerificationAction ? "border-amber-200 bg-amber-50/60" : ""}`}>
+      <Card id="user-verifications" className={`rounded-[1.35rem] ${hasVerificationAction ? "border-amber-200 bg-amber-50/60" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -300,6 +314,7 @@ export default async function AdminPage() {
 
       <AdminAccordionSection
         title="תורים שממתינים לאישור"
+        open={Boolean(search.review)}
         description="חוויות, משרות, שינויי מחלקה, בקשות נציגות ודראפטים מסריקת אתרים."
         actionCount={pendingContentActions}
       >
@@ -365,7 +380,7 @@ export default async function AdminPage() {
                         </Link>
                       ))}
                     </div>
-                    <ReviewModerationForm reviewId={submission.id} />
+                    <div id={`review-${submission.id}`}><ReviewModerationForm reviewId={submission.id} /></div>
                   </div>
                 ))
               )}
@@ -867,6 +882,7 @@ export default async function AdminPage() {
       </AdminAccordionSection>
 
       <AdminAccordionSection title="משתמשים אחרונים">
+        <a href="/admin/users" className="mb-4 inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">חיפוש בכל המשתמשים וסינון לפי תפקיד</a>
         <div className="space-y-3">
           {data.users
             .filter((user) => user.roleKey !== "REPRESENTATIVE")

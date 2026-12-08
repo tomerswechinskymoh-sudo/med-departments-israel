@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { prisma } from '../../src/lib/prisma';
+import { hashPassword } from '../../src/lib/password';
+import { getAdminUsers } from '../../src/lib/server/admin-users';
+import { saveDepartmentEdits, setEditorGrant } from '../../src/server/department-editors/service';
+import { getDepartmentContributions } from '../../src/server/department-editors/contributions';
+import { reviewCorrection, reapplyCorrections } from '../../src/server/department-editors/corrections';
+import { GET as verifyEmail } from '../../src/app/api/verification/email/route';
+import { POST as submitReview } from '../../src/app/api/reviews/route';
+import { dispatchAdminNotifications, queueRegistrationNotification } from '../../src/lib/server/admin-notifications';
+import { ADMIN_NOTIFICATION_EMAIL } from '../../src/lib/admin-notification';
+assert.equal(new URL(process.env.DATABASE_URL!).hostname, 'ep-wild-wave-am0kpt62.c-5.us-east-1.aws.neon.tech');
+const prefix = `admin-features-${Date.now()}`;
+const password = 'Admin-Features-Isolated-2026!';
+async function main() {
+  const hash = await hashPassword(password);
+  const users = Array.from({ length: 31 }, (_, i) => ({ id: randomUUID(), fullName: `בדיקת ניהול ${prefix} ${i}`, email: `${prefix}-${i}@example.invalid`, passwordHash: hash, roleKey: i === 0 ? 'ADMIN' as const : i % 2 ? 'SPECIALIST' as const : 'RESIDENT' as const, roleStatus: i % 2 ? 'specialist' : 'resident', emailVerified: true, verificationStatus: 'VERIFIED' as const, createdAt: new Date(2000, 0, i + 1) }));
+  await prisma.user.createMany({ data: users });
+  const admin = users[0], editor = users[1];
+  assert.equal((await getAdminUsers({ q: editor.email.toUpperCase() })).users[0].id, editor.id);
+  assert((await getAdminUsers({ q: editor.fullName, role: 'SPECIALIST' })).users.some(user => user.id === editor.id));
+  assert.equal((await getAdminUsers({ q: prefix, role: 'SPECIALIST' })).count, 15);
+  assert.equal((await getAdminUsers({ q: prefix, page: '2' })).users.length, 6);
+  assert.equal((await getAdminUsers({ q: editor.email, role: 'STUDENT' })).count, 0);
+
+  const departments = await prisma.department.findMany({ where: { importStableKey: { not: null }, residentsCount: { gt: 0 }, specialty: { groupAsArray: false }, fieldOverrides: { none: {} } }, take: 2, select: { id: true, slug: true, name: true, updatedAt: true, specialtyId: true } });
+  assert.equal(departments.length, 2); const [department, other] = departments;
+  assert.equal((await getDepartmentContributions([department.id, other.id])).length, 0);
+  await setEditorGrant(admin.id, editor.id, { departmentId: department.id, active: true });
+  assert.equal((await getAdminUsers({ q: prefix, role: 'SPECIALIST', active: '1' })).count, 1);
+  await saveDepartmentEdits(editor.id, department.id, { version: department.updatedAt.toISOString(), changes: { about: 'תיאור סינתטי של מחלקה המשתתפת בעדכון המידע בלבד' } });
+  const contribution = await getDepartmentContributions([department.id, other.id]); assert.equal(contribution.length, 1); assert.equal(contribution[0].departmentId, department.id);
+  await prisma.$transaction(tx => reapplyCorrections(tx, department.id));
+  assert.deepEqual(await getDepartmentContributions([department.id]), contribution);
+  await setEditorGrant(admin.id, editor.id, { departmentId: department.id, active: false });
+  assert.deepEqual(await getDepartmentContributions([department.id]), contribution);
+  await setEditorGrant(admin.id, editor.id, { departmentId: department.id, active: true });
+  const review = await prisma.departmentEditReview.findFirstOrThrow({ where: { departmentId: department.id, submittedByUserId: editor.id }, orderBy: { createdAt: 'desc' } });
+  await reviewCorrection(admin.id, review.id, review.updatedAt.toISOString(), 'REJECT');
+  assert.equal((await getDepartmentContributions([department.id])).length, 0);
+  await saveDepartmentEdits(admin.id, other.id, { version: other.updatedAt.toISOString(), changes: { about: 'תיקון מנהל סינתטי אינו מעניק סימון שיתוף למחלקה' } });
+  assert.equal((await getDepartmentContributions([other.id])).length, 0);
+  const current = await prisma.department.findUniqueOrThrow({ where: { id: department.id } });
+  await saveDepartmentEdits(editor.id, department.id, { version: current.updatedAt.toISOString(), changes: { about: 'תיאור סינתטי של מחלקה המשתתפת בעדכון המידע לבדיקה בדפדפן' } });
+
+  const realFetch = globalThis.fetch; const mail: { to: string[]; subject: string; html: string; key: string }[] = [];
+  Object.assign(process.env, { NODE_ENV: 'production', RESEND_API_KEY: 'isolated-no-real-delivery', EMAIL_FROM: 'test@example.invalid' });
+  globalThis.fetch = async (input, options) => {
+    assert.equal(String(input), 'https://api.resend.com/emails'); const payload = JSON.parse(String(options?.body));
+    assert.deepEqual(payload.to, [ADMIN_NOTIFICATION_EMAIL]); mail.push({ ...payload, key: new Headers(options?.headers).get('Idempotency-Key') });
+    return new Response('{}', { status: 200 });
+  };
+  try {
+    const token = randomUUID();
+    const pending = await prisma.user.create({ data: { email: `${prefix}-pending@example.invalid`, fullName: 'בדיקת הרשמה לאישור', passwordHash: hash, roleKey: 'SPECIALIST', roleStatus: 'specialist', emailVerificationToken: token, emailVerificationExpiresAt: new Date(Date.now() + 60_000), verificationSubmittedAt: new Date(), verificationStatus: 'PENDING_EMAIL_VERIFICATION' } });
+    assert.equal(await prisma.adminNotification.count({ where: { entityId: pending.id } }), 0);
+    const response = await verifyEmail(new Request(`http://localhost:3098/api/verification/email?token=${token}`, { headers: { 'x-forwarded-for': '127.0.0.52' } }));
+    assert.equal(response.status, 307); assert.equal(mail.length, 1);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: pending.id } })).verificationStatus, 'PENDING_ADMIN_REVIEW');
+    await verifyEmail(new Request(`http://localhost:3098/api/verification/email?token=${token}`));
+    await prisma.$transaction(tx => queueRegistrationNotification(tx, pending));
+    await dispatchAdminNotifications({ retryNow: true }); assert.equal(mail.length, 1);
+    const form = new FormData();
+    const fields = { departmentId: department.id, reviewerType: 'INTERN', fullName: 'בדיקת חוויה בלבד', phone: '', email: `${prefix}-review@example.invalid`, isAnonymous: 'true', teachingQuality: '4', workAtmosphere: '4', seniorsApproachability: '4', researchExposure: '4', lifestyleBalance: '4', overallRecommendation: '4', pros: 'חוויה סינתטית בסביבת בדיקה מבודדת בלבד', cons: '', tips: '', roleDetails: JSON.stringify({ medicalSchool: 'הטכניון', overallRating: 4, researchEncouragement: 4, mainlyTaughtBy: 'RESIDENTS', clinicalExposure: 4, durationWeeks: 4, yearOfExperience: '2026', attitudeFromResidents: 4, attitudeFromSeniors: 4, workloadBalance: 4 }), consentToContact: 'true', consentToTerms: 'true', consentNoPatientInfo: 'true' };
+    Object.entries(fields).forEach(([k, v]) => form.set(k, v));
+    form.set('verificationDocument', new File(['%PDF-1.4\nSynthetic proof only'], 'proof.pdf', { type: 'application/pdf' }));
+    const result = await submitReview(new Request('http://localhost:3098/api/reviews', { method: 'POST', headers: { host: 'localhost:3098', origin: 'http://localhost:3098', 'x-forwarded-for': '127.0.0.53' }, body: form }));
+    assert.equal(result.status, 200, JSON.stringify(await result.json())); assert.equal(mail.length, 2);
+    assert(!mail[1].html.includes(fields.pros)); assert(!mail[1].html.includes(fields.email));
+    await dispatchAdminNotifications({ retryNow: true }); assert.equal(mail.length, 2);
+    const retryUser = { ...pending, verificationSubmittedAt: new Date(Date.now() + 1000) };
+    const retry = await prisma.$transaction(tx => queueRegistrationNotification(tx, retryUser));
+    globalThis.fetch = async () => new Response('{}', { status: 503 });
+    assert.equal((await dispatchAdminNotifications({ eventKey: retry.eventKey })).failed, 1);
+    assert.equal((await prisma.adminNotification.findUniqueOrThrow({ where: { id: retry.id } })).status, 'FAILED');
+    globalThis.fetch = async (input, options) => { assert.equal(String(input), 'https://api.resend.com/emails'); assert.equal(new Headers(options?.headers).get('Idempotency-Key'), `admin-notification-${retry.id}`); return new Response('{}', { status: 200 }); };
+    const concurrent = await Promise.all([dispatchAdminNotifications({ eventKey: retry.eventKey, retryNow: true }), dispatchAdminNotifications({ eventKey: retry.eventKey, retryNow: true })]);
+    assert.equal(concurrent.reduce((sum, r) => sum + r.sent, 0), 1);
+    assert.equal((await prisma.adminNotification.findUniqueOrThrow({ where: { id: retry.id } })).attempts, 2);
+  } finally { globalThis.fetch = realFetch; }
+  writeFileSync('/private/tmp/hitmachut-admin-features-fixture.json', JSON.stringify({ prefix, admin: { id: admin.id, email: admin.email }, editor: { id: editor.id, email: editor.email }, department, other }));
+  const report = { passed: true, realEmailsSent: 0, checks: ['all-user name/email search and role filters including older accounts', 'pagination and active grant filter', 'published department edit recognition', 'Excel replay does not alter contribution year', 'revoked grant retains historical contribution', 'rejected edit loses credit', 'admin-only edit gets no department credit', 'verified registration enqueues and sends one alert', 'duplicate email verification sends no duplicate', 'new experience alerts without disclosing experience text or writer identity', 'mail failures retained for retry', 'concurrent dispatch claims each notification only once'] };
+  writeFileSync('docs/admin-directory-contributions-alerts-20261208/integration.json', JSON.stringify(report, null, 2)); console.log(JSON.stringify(report));
+}
+main().catch(e => { console.error(e.code === 'ERR_ASSERTION' ? e.message : e.code ?? e.name, e.stack?.split('\n').filter((s: string) => s.includes('/tests/admin-features/')).join('\n')); process.exitCode = 1; }).finally(() => prisma.$disconnect());

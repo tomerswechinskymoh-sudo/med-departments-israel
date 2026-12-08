@@ -1,3 +1,5 @@
+import { getDepartmentContributions } from '@/server/department-editors/contributions';
+import { summarizeContributions } from '@/lib/department-contribution';
 import {
   ContentStatus,
   OpportunityStatus,
@@ -1634,6 +1636,9 @@ async function getPublicDirectoryData(
       )
     : institutionFilteredDepartments;
 
+  const contributions = await getDepartmentContributions(filteredDepartments.map(department => department.id));
+  const contributionsById = new Map(contributions.map(row => [row.departmentId, row]));
+
   const now = new Date();
   const hasAdvancedRanking = Boolean(
     filters.prioritizeOpenings ||
@@ -1753,6 +1758,7 @@ async function getPublicDirectoryData(
       shlavAlephPassRate,
       shlavBetPassRate,
       dataLastUpdated: department.dataLastUpdated,
+      contribution: summarizeContributions(contributionsById.has(department.id) ? [contributionsById.get(department.id)!] : []),
       isFavorite: false,
       favoriteDepartmentId: department.id as string | null,
       countsAsPhysicalDepartment,
@@ -1864,6 +1870,7 @@ async function getPublicDirectoryData(
         shortSummary: `מערך ${arraySpecialtyName} הכולל ${departmentCountText} בבית החולים ${first.institutionName}.`,
         reviewCount: totalReviewCount,
         experienceDepartmentIds: group.map((item) => item.id),
+        contribution: summarizeContributions(contributions.filter(row => group.some(item => item.id === row.departmentId))),
         experienceMedicalArrayIds: Array.from(new Set(group.flatMap((item) => item.medicalArrayId ? [item.medicalArrayId] : []))),
         nativeRecommendation: combineRecommendations(...group.map(item => item.nativeRecommendation)),
         averageOverall: weightedOverall,
@@ -1924,7 +1931,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-experience-recommendations-v3-lev-hasharon-v1",
+    "getPublicDirectoryData-contributions-20261208-v1",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
