@@ -121,6 +121,11 @@ export async function seedDatabase(prisma: PrismaClient, context: SeedContext = 
         description: "יכול/ה לתרום חוויות מהשטח ולעקוב אחרי מחלקות."
       },
       {
+        key: RoleKey.SPECIALIST,
+        label: "רופא בכיר / מומחה",
+        description: "רופא או רופאה מומחים; עריכת מחלקות לפי הרשאה פרטנית."
+      },
+      {
         key: RoleKey.REPRESENTATIVE,
         label: "נציג/ת מחלקה",
         description: "חשבון שנפתח על ידי אדמין בלבד ומנוהל לפי שיוך למחלקות."

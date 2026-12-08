@@ -13,6 +13,7 @@ enum RoleKey {
   RESIDENT
   REPRESENTATIVE
   ADMIN
+  SPECIALIST
 }
 
 enum InstitutionType {

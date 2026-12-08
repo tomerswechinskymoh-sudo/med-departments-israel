@@ -11,7 +11,7 @@ export const submissionStatusValues = [
 ] as const;
 export const contentStatusValues = ["DRAFT", "PENDING_REVIEW", "PUBLISHED", "ARCHIVED"] as const;
 export const publisherRequestStatusValues = ["PENDING", "APPROVED", "REJECTED"] as const;
-export const roleKeyValues = ["STUDENT", "RESIDENT", "REPRESENTATIVE", "ADMIN"] as const;
+export const roleKeyValues = ["STUDENT", "RESIDENT", "SPECIALIST", "REPRESENTATIVE", "ADMIN"] as const;
 export const opportunityStatusValues = ["OPEN", "UPCOMING", "CLOSED"] as const;
 export const openingTypeValues = [
   "RESIDENCY",
@@ -949,5 +949,5 @@ export const adminDepartmentSchema = z.object({
 });
 
 export const adminUserRoleSchema = z.object({
-  role: z.enum(["STUDENT", "RESIDENT", "ADMIN"])
+  role: z.enum(["STUDENT", "RESIDENT", "SPECIALIST", "ADMIN"])
 });

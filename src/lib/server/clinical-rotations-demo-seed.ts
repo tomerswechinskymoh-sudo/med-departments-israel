@@ -116,6 +116,7 @@ async function ensureRoles() {
     data: [
       { key: RoleKey.STUDENT, label: "סטודנט", description: "משתמש סטודנט" },
       { key: RoleKey.RESIDENT, label: "מתמחה", description: "משתמש מתמחה" },
+      { key: RoleKey.SPECIALIST, label: "רופא בכיר / מומחה", description: "משתמש מומחה" },
       { key: RoleKey.REPRESENTATIVE, label: "נציג", description: "נציג בית חולים" },
       { key: RoleKey.ADMIN, label: "אדמין", description: "מנהל מערכת" }
     ],

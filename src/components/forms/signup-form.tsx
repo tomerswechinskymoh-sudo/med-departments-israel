@@ -84,7 +84,7 @@ const roleStatusOptions: Array<{ value: RoleStatus; label: string }> = [
   },
   {
     value: "specialist",
-    label: "רופא/ה מומחה/ית",
+    label: "רופא בכיר / מומחה",
   },
   {
     value: "other",

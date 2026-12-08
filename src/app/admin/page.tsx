@@ -129,7 +129,7 @@ function professionalRoleStatusLabel(value: string | null) {
     case "resident":
       return "מתמחה";
     case "specialist":
-      return "מומחה/ית";
+      return "רופא בכיר / מומחה";
     case "other":
       return "אחר";
     default:
@@ -882,7 +882,7 @@ export default async function AdminPage() {
                     <p className="mt-2 text-xs text-slate-500">{formatDate(user.createdAt)}</p>
                   </div>
                 </div>
-                <UserRoleForm userId={user.id} currentRole={user.roleKey as "STUDENT" | "RESIDENT" | "ADMIN"} />
+                <UserRoleForm userId={user.id} currentRole={user.roleKey as "STUDENT" | "RESIDENT" | "SPECIALIST" | "ADMIN"} />
               </div>
             ))}
         </div>

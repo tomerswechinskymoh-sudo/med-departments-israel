@@ -1,4 +1,5 @@
-import { RoleKey, VerificationStatus } from '@prisma/client';
+import { approvedRegistrationRole } from "@/lib/user-roles";
+import { VerificationStatus } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 
@@ -34,7 +35,7 @@ export async function replaySignupDeletion(entry: DeletionLedgerEntry, execute =
     if (!execute) return 'eligible' as const;
     await tx.user.update({ where: { id: user.id }, data: {
       verificationStatus: entry.status as VerificationStatus,
-      roleKey: entry.status === 'VERIFIED' && ['resident', 'specialist', 'post_intern'].includes(user.roleStatus ?? '') ? RoleKey.RESIDENT : user.roleKey,
+      roleKey: entry.status === 'VERIFIED' ? approvedRegistrationRole(user.roleKey, user.roleStatus) : user.roleKey,
       verifiedAt: user.verifiedAt ?? cutoff
     }}); // The existing trigger deletes atomically and refuses ambiguous files.
     await tx.signupDocumentDeletion.update({ where: { userId: user.id }, data: { deletedAt: cutoff } });

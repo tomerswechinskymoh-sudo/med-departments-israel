@@ -1,8 +1,9 @@
+import { registrationRole } from "@/lib/user-roles";
 import { recordMarketingConsent } from "@/lib/server/marketing";
 import { recordTermsConsent } from "@/lib/server/terms-consent";
 import { TERMS_VERSION } from "@/lib/terms-consent";
 import { NextResponse } from "next/server";
-import { RoleKey, UploadedFileCategory, VerificationStatus } from "@prisma/client";
+import { UploadedFileCategory, VerificationStatus } from "@prisma/client";
 import { createAuditLog } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -125,10 +126,7 @@ export async function POST(request: Request) {
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
-  const roleKey =
-    ["resident", "specialist", "post_intern"].includes(parsed.data.roleStatus)
-      ? RoleKey.RESIDENT
-      : RoleKey.STUDENT;
+  const roleKey = registrationRole(parsed.data.roleStatus);
   const verificationToken = createVerificationToken();
   const isDevelopment = isDevelopmentEnvironment();
   const requestOrigin = new URL(request.url).origin;

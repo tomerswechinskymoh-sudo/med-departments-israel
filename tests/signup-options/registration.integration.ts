@@ -28,7 +28,7 @@ async function main(){
    const response=await POST(new Request('http://localhost:3097/api/auth/signup',{method:'POST',headers:{origin:'http://localhost:3097',host:'localhost:3097','x-forwarded-for':`127.0.0.${30+index}`},body:form}));
    const user=await db.user.findUnique({where:{email}});if(user)created.push(user.id);
    assert.equal(response.status,200,JSON.stringify(await response.json()));assert.ok(user);
-   assert.equal(user.roleStatus,role);assert.equal(user.roleKey,'RESIDENT');assert.equal(user.verificationStatus,'PENDING_EMAIL_VERIFICATION');assert.equal(user.emailVerified,false);
+   assert.equal(user.roleStatus,role);assert.equal(user.roleKey,role==='specialist'?'SPECIALIST':'RESIDENT');assert.equal(user.verificationStatus,'PENDING_EMAIL_VERIFICATION');assert.equal(user.emailVerified,false);
    const log=await db.auditLog.findFirstOrThrow({where:{actorUserId:user.id,action:'auth.registration'},orderBy:{createdAt:'desc'}});const data=log.metadata as any;
    if(workplace==='community'){assert.equal(data.onboarding.institutionId,null);assert.equal(data.onboarding.departmentId,null);assert.equal(signupWorkplaceLabel(log.metadata),'קהילה · Synthetic community clinic');}
    if(workplace==='both'){assert.equal(data.onboarding.institutionId,department.institutionId);assert.equal(data.onboarding.departmentId,department.id);assert.equal(data.onboarding.workplace,'both');}

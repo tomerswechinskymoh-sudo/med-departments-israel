@@ -1,3 +1,4 @@
+import { SPECIALIST_ROLE_LABEL } from "@/lib/user-roles";
 import { RoleKey, ReviewSourceType, OpeningType, OpeningApplicationStatus } from "@prisma/client";
 import { APPLICATION_STATUS_LABELS, OPENING_TYPE_LABELS } from "@/lib/constants";
 export function userRoleLabel(roleKey: RoleKey) {
@@ -6,6 +7,8 @@ export function userRoleLabel(roleKey: RoleKey) {
       return "אדמין";
     case RoleKey.REPRESENTATIVE:
       return "נציג/ת מחלקה";
+    case RoleKey.SPECIALIST:
+      return SPECIALIST_ROLE_LABEL;
     case RoleKey.RESIDENT:
       return "מתמחה";
     case RoleKey.STUDENT:

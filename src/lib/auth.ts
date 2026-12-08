@@ -53,6 +53,8 @@ function safeEqual(a: string, b: string) {
 
 function mapRole(role: RoleKey): AppRole {
   switch (role) {
+    case RoleKey.SPECIALIST:
+      return "specialist";
     case RoleKey.RESIDENT:
       return "resident";
     case RoleKey.REPRESENTATIVE:

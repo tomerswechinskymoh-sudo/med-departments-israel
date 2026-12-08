@@ -18,6 +18,7 @@ export async function requireRole(roles: RoleKey[]) {
   const roleMap = {
     student: RoleKey.STUDENT,
     resident: RoleKey.RESIDENT,
+    specialist: RoleKey.SPECIALIST,
     representative: RoleKey.REPRESENTATIVE,
     admin: RoleKey.ADMIN
   } as const;

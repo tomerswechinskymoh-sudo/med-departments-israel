@@ -1,4 +1,5 @@
-import { Prisma, RoleKey, VerificationStatus } from '@prisma/client';
+import { approvedRegistrationRole } from "@/lib/user-roles";
+import { Prisma, VerificationStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
 // The database trigger deletes every exclusive signup proof in this same transaction.
@@ -10,7 +11,7 @@ export async function decideRegistration(input: { userId: string; actorId: strin
     const status = input.approved ? VerificationStatus.VERIFIED : VerificationStatus.REJECTED;
     await tx.user.update({ where: { id: input.userId }, data: {
       verificationStatus: status,
-      roleKey: input.approved && ['resident', 'specialist', 'post_intern'].includes(user.roleStatus ?? '') ? RoleKey.RESIDENT : user.roleKey,
+      roleKey: input.approved ? approvedRegistrationRole(user.roleKey, user.roleStatus) : user.roleKey,
       verificationRejectionReason: input.approved ? null : input.note ?? null,
       verifiedByAdminId: input.actorId,
       verifiedAt: new Date()

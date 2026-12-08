@@ -1,8 +1,7 @@
+import { revalidatePath } from "next/cache";
+import { setManagedUserRole, UserRoleError } from "@/lib/server/user-role-management";
 import { NextResponse } from "next/server";
-import { RoleKey } from "@prisma/client";
 import { getSession } from "@/lib/auth";
-import { createAuditLog } from "@/lib/audit";
-import { prisma } from "@/lib/prisma";
 import { hasValidSameOrigin } from "@/lib/security";
 import { adminUserRoleSchema } from "@/lib/validation";
 
@@ -27,34 +26,12 @@ export async function POST(
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "קלט לא תקין." }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: {
-      id: userId
-    }
-  });
-
-  if (!user) {
-    return NextResponse.json({ error: "המשתמש לא נמצא." }, { status: 404 });
+  try {
+    await setManagedUserRole(session.userId, userId, parsed.data.role);
+    revalidatePath('/admin');
+    revalidatePath('/dashboard');
+    return NextResponse.json({ message: 'תפקיד המשתמש עודכן.' });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof UserRoleError ? error.message : 'עדכון התפקיד נכשל. נסו שוב.' }, { status: error instanceof UserRoleError ? error.status : 500 });
   }
-
-  const updatedUser = await prisma.user.update({
-    where: {
-      id: userId
-    },
-    data: {
-      roleKey: parsed.data.role as RoleKey
-    }
-  });
-
-  await createAuditLog({
-    actorUserId: session.userId,
-    action: "admin.user_role_updated",
-    entityType: "User",
-    entityId: updatedUser.id,
-    metadata: {
-      role: updatedUser.roleKey
-    }
-  });
-
-  return NextResponse.json({ message: "תפקיד המשתמש עודכן." });
 }
