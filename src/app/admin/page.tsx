@@ -185,7 +185,7 @@ export const maxDuration = 60;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ review?: string }> }) {
   await requireAdmin();
-  const [data, notificationCount, search] = await Promise.all([getAdminDashboardData(), prisma.adminNotification.count({ where: { status: { not: 'SENT' } } }), searchParams]);
+  const [data, notificationCount, search] = await Promise.all([getAdminDashboardData(), prisma.adminNotification.count({ where: { status: { in: ['PENDING', 'FAILED', 'SENDING'] } } }), searchParams]);
   if (notificationCount) after(async () => {
     try { await dispatchAdminNotifications(); }
     catch { console.error('admin_notification_retry_deferred'); }

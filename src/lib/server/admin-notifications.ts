@@ -1,12 +1,21 @@
 import { Prisma, type RoleKey } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { ADMIN_NOTIFICATION_EMAIL, adminNotificationMail, type AdminMail } from '@/lib/admin-notification';
+import { ADMIN_NOTIFICATION_EMAIL, adminNotificationMail, dailyEmailQuotaMail, type AdminMail } from '@/lib/admin-notification';
+import { DAILY_EMAIL_QUOTA_NOTIFICATION, dailyEmailQuotaEventKey, utcEmailQuotaDay, type DailyEmailQuotaObservation } from '@/lib/email-quota';
 import { getBaseUrl, sendTransactionalEmail } from '@/lib/services/email';
 import { userRoleLabel } from '@/lib/query-labels';
 
 type Tx = Prisma.TransactionClient;
-async function queue(tx: Tx, type: 'REGISTRATION' | 'EXPERIENCE', entityId: string, eventKey: string, payload: AdminMail) {
+async function queue(tx: Pick<Tx, 'adminNotification'>, type: 'REGISTRATION' | 'EXPERIENCE' | typeof DAILY_EMAIL_QUOTA_NOTIFICATION, entityId: string, eventKey: string, payload: AdminMail) {
   return tx.adminNotification.upsert({ where: { eventKey }, create: { eventKey, type, entityId, payload: payload as unknown as Prisma.InputJsonValue }, update: {} });
+}
+
+export async function tryDailyEmailQuotaNotification(observation: DailyEmailQuotaObservation) {
+  if (observation.day !== utcEmailQuotaDay()) return;
+  const eventKey = dailyEmailQuotaEventKey(observation.day);
+  await queue(prisma, DAILY_EMAIL_QUOTA_NOTIFICATION, observation.day, eventKey, dailyEmailQuotaMail(observation));
+  // Prioritize the warning while there is still quota left to deliver it.
+  await dispatchAdminNotifications({ eventKey, limit: 1 });
 }
 export function registrationNotificationKey(user: { id: string; verificationSubmittedAt: Date | null }) {
   return `registration:${user.id}:${user.verificationSubmittedAt?.toISOString() ?? 'initial'}`;
@@ -28,16 +37,20 @@ export async function dispatchAdminNotifications(options: { eventKey?: string; r
       { status: { in: ['PENDING', 'FAILED'] }, ...(options.retryNow ? {} : { nextAttemptAt: { lte: now } }) },
       { status: 'SENDING', leaseAt: { lt: new Date(now.getTime() - 5 * 60_000) } }
     ]
-  }, orderBy: { createdAt: 'asc' }, take: Math.min(30, options.limit ?? 30) });
+  }, orderBy: [{ type: 'asc' }, { createdAt: 'asc' }], take: Math.min(30, options.limit ?? 30) });
   let sent = 0, failed = 0;
   const started = Date.now();
   for (const row of rows) {
     if (Date.now() - started > 35_000) break;
+    if (row.type === DAILY_EMAIL_QUOTA_NOTIFICATION && row.entityId !== utcEmailQuotaDay()) {
+      await prisma.adminNotification.updateMany({ where: { id: row.id, status: row.status, attempts: row.attempts }, data: { status: 'EXPIRED', leaseAt: null } });
+      continue;
+    }
     if (sent + failed) await new Promise(resolve => setTimeout(resolve, 600));
     const claim = await prisma.adminNotification.updateMany({ where: { id: row.id, status: row.status, attempts: row.attempts }, data: { status: 'SENDING', leaseAt: new Date(), attempts: { increment: 1 } } });
     if (!claim.count) continue;
     try {
-      const result = await sendTransactionalEmail({ ...(row.payload as unknown as AdminMail), to: ADMIN_NOTIFICATION_EMAIL, idempotencyKey: `admin-notification-${row.id}` });
+      const result = await sendTransactionalEmail({ ...(row.payload as unknown as AdminMail), to: ADMIN_NOTIFICATION_EMAIL, idempotencyKey: `admin-notification-${row.id}`, monitorDailyQuota: row.type !== DAILY_EMAIL_QUOTA_NOTIFICATION });
       if (!result.delivered) throw new Error('NOT_ACCEPTED');
       await prisma.adminNotification.update({ where: { id: row.id }, data: { status: 'SENT', sentAt: new Date(), leaseAt: null, lastError: null } });
       sent++;

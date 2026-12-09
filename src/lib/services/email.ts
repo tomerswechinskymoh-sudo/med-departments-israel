@@ -1,4 +1,8 @@
+import { dailyEmailQuotaObservation } from '@/lib/email-quota';
+
 export type TransactionalEmailInput = {
+  // Internal quota warnings must not recursively generate another warning.
+  monitorDailyQuota?: boolean;
   idempotencyKey?: string;
   to: string;
   subject: string;
@@ -81,6 +85,20 @@ export async function sendTransactionalEmail(input: TransactionalEmailInput) {
       | { message?: string; error?: string }
       | null;
     throw new Error(payload?.message ?? payload?.error ?? "שליחת האימייל נכשלה.");
+  }
+
+  if (input.monitorDailyQuota !== false) {
+    const observation = dailyEmailQuotaObservation(response.headers);
+    if (observation) {
+      try {
+        const { tryDailyEmailQuotaNotification } = await import('@/lib/server/admin-notifications');
+        await tryDailyEmailQuotaNotification(observation);
+      } catch {
+        // The original email was accepted; a warning failure must not change
+        // that result or make callers send the original email again.
+        console.error('daily_email_quota_notification_deferred');
+      }
+    }
   }
 
   return {

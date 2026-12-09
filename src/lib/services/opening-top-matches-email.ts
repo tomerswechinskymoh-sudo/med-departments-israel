@@ -1,3 +1,5 @@
+import { sendTransactionalEmail } from './email';
+
 type TopMatchEmailApplication = {
   id: string;
   fullName: string;
@@ -64,30 +66,7 @@ async function sendEmail(input: {
     };
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${resendApiKey}`
-    },
-    body: JSON.stringify({
-      from: emailFrom,
-      to: [input.to],
-      subject: input.subject,
-      html: input.html,
-      text: input.text
-    })
-  });
-
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(payload?.message ?? "שליחת האימייל נכשלה.");
-  }
-
-  return {
-    delivered: true,
-    skipped: false
-  };
+  return sendTransactionalEmail(input);
 }
 
 export async function sendOpeningTopMatchesEmail(input: TopMatchEmailInput) {
