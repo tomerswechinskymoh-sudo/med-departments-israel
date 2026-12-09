@@ -1440,6 +1440,36 @@ details[open] > summary::before {
 .department-card {
   border-radius: 10px;
 }
+.department-contribution-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid #e8d18a;
+  border-radius: 6px;
+  background: #fff7d6;
+  color: #765714;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.department-card-contribution {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 12px 14px 0;
+  pointer-events: none;
+}
+.department-card:has(.department-card-bookmark) .department-card-contribution {
+  padding-left: 64px;
+  min-height: 44px;
+}
+.profile-contribution {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
 .department-card-body {
   gap: 18px;
   padding: 18px !important;

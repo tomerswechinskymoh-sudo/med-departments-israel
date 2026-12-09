@@ -2325,6 +2325,9 @@ export default async function DepartmentDetailsPage({
           <span>{department.institution.name}</span>
         </nav>
         <section className="profile-hero profile-identity">
+          {contributionDetails.length > 0 && <div className="profile-contribution">
+            <DepartmentContributionBanner departments={contributionDetails} isArray={isMedicalArrayProfile} />
+          </div>}
           <div className="profile-identity-main">
             <InstitutionLogo institution={department.institution} size="lg" />
             <div className="profile-identity-copy">
@@ -2361,7 +2364,6 @@ export default async function DepartmentDetailsPage({
           />
         ) : null}
 
-        <DepartmentContributionBanner departments={contributionDetails} isArray={isMedicalArrayProfile} />
         {editorAccess && <div className="flex flex-wrap gap-3"><Link href={`/my-departments/${department.id}#department-description`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 font-bold text-white">עריכת תיאור ופרטי קשר</Link><Link href={`/my-departments/${department.id}#department-metrics`} className="inline-flex min-h-12 items-center rounded-lg border border-brand-100 bg-white px-5 font-bold">עריכת נתוני המחלקה וועדות</Link></div>}
         <DepartmentCommittees departmentIds={arrayDepartments.length ? arrayDepartments.map(d => d.id) : [department.id]} />
 

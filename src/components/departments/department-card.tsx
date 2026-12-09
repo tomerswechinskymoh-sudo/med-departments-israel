@@ -239,6 +239,10 @@ export function DepartmentCard({
         <FavoriteToggleButton departmentId={favoriteDepartmentId} departmentSlug={department.slug} initialFavorite={Boolean(department.isFavorite)} variant={favoriteVariant} />
       </div>}
 
+      {department.contribution && <div className="department-card-contribution">
+        <DepartmentContributionBadge contribution={department.contribution} isArray={department.isArrayCard} />
+      </div>}
+
       <div
         className={`department-card-body relative z-20 flex flex-1 flex-col justify-between ${
           isRow
@@ -336,8 +340,6 @@ export function DepartmentCard({
               </div>
             </>
           )}
-
-          <DepartmentContributionBadge contribution={department.contribution} isArray={department.isArrayCard} />
 
           {!isRow ? (
             <>
