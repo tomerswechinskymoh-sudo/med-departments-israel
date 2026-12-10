@@ -53,6 +53,6 @@ test('quote uses experience year, recommendation stays independent, nullable fie
   assert.equal(quote.author, null);
   assert.ok(residentConditionRows(submission.roleDetails).some(([k, v]) => k === 'שכר חודשי ברוטו' && String(v).includes('18,000')));
   const html = renderToStaticMarkup(React.createElement(DepartmentExperienceTabs, { title: 'Synthetic', reviews: [review], canReport: false }));
-  assert.ok(html.includes('דיווחים באתר')); assert.ok(html.includes('2024')); assert.ok(html.includes('1 משיבים'));
+  assert.ok(html.includes('2024')); assert.ok(!html.includes('תנאי ההתמחות · דיווחים באתר'));
   assert.ok(!html.includes('דירוג 0 מתוך 5')); assert.ok(!html.includes('מדדים נוספים בקטגוריה')); assert.ok(!html.includes('private'));
 });

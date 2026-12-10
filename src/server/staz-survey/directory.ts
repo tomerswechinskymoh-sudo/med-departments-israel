@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getDirectoryData } from '@/lib/queries';
 import { combineRecommendations } from '@/lib/experience-recommendation';
+import { compareContributingDepartments } from '@/lib/department-contribution';
 import { publicSurveyWhere, type SurveyViewer } from './public';
 
 type DirectoryTarget = { id: string; experienceDepartmentIds: string[]; experienceMedicalArrayIds: string[] };
@@ -62,7 +63,7 @@ export async function getExperienceDirectoryData(filters: Parameters<typeof getD
     const groups = new Map(fullCards.filter(card => card.isArrayCard).map(card => [`${card.institutionId}:${card.specialtyId}`, card]));
     targets = cards.map(card => {
       const group = card.isArrayCard ? groups.get(`${card.institutionId}:${card.specialtyId}`) : undefined;
-      return group ? { ...card, experienceDepartmentIds: group.experienceDepartmentIds, experienceMedicalArrayIds: group.experienceMedicalArrayIds, nativeRecommendation: group.nativeRecommendation, reviewCount: group.reviewCount } : card;
+      return group ? { ...card, contribution: group.contribution, experienceDepartmentIds: group.experienceDepartmentIds, experienceMedicalArrayIds: group.experienceMedicalArrayIds, nativeRecommendation: group.nativeRecommendation, reviewCount: group.reviewCount } : card;
     });
   }
   const [summaries, residentCounts] = await Promise.all([surveyDirectorySummaries(prisma, targets), residentDirectoryCounts(prisma, targets)]);
@@ -70,11 +71,12 @@ export async function getExperienceDirectoryData(filters: Parameters<typeof getD
     const surveySummary = summaries.get(card.id);
     const target = targets.find(target => target.id === card.id)!;
     const recommendation = combineRecommendations(target.nativeRecommendation, { count: surveySummary?.recommendationCount ?? 0, average: surveySummary?.recommendationAverage ?? 0 });
-    return { ...card, reviewCount: target.reviewCount, residentSurveyCount: residentCounts.get(card.id) ?? 0, surveySummary, experienceRecommendation: recommendation };
+    return { ...card, contribution: target.contribution, reviewCount: target.reviewCount, residentSurveyCount: residentCounts.get(card.id) ?? 0, surveySummary, experienceRecommendation: recommendation };
   });
   const visible = filters.hasReviews ? result.filter(card => card.reviewCount + (card.surveySummary?.experienceCount ?? 0) + card.residentSurveyCount > 0) : result;
   if (filters.sort === 'reviews') visible.sort((a, b) =>
     (b.reviewCount + (b.surveySummary?.experienceCount ?? 0) + b.residentSurveyCount) - (a.reviewCount + (a.surveySummary?.experienceCount ?? 0) + a.residentSurveyCount));
   if (filters.sort === 'rating') visible.sort((a, b) => b.experienceRecommendation.average - a.experienceRecommendation.average);
+  visible.sort((a, b) => compareContributingDepartments(a, b, filters.sort));
   return visible;
 }

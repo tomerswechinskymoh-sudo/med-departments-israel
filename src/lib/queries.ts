@@ -1,5 +1,5 @@
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
-import { summarizeContributions } from '@/lib/department-contribution';
+import { summarizeContributions, compareContributingDepartments } from '@/lib/department-contribution';
 import {
   ContentStatus,
   OpportunityStatus,
@@ -1897,6 +1897,8 @@ async function getPublicDirectoryData(
   });
 
   return visibleDirectoryCards.sort((left, right) => {
+    const contributionOrder = compareContributingDepartments(left, right, filters.sort);
+    if (contributionOrder) return contributionOrder;
     if (filters.sort === "rating" && right.averageOverall !== left.averageOverall) {
       return right.averageOverall - left.averageOverall;
     }
@@ -1931,7 +1933,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-contributions-20261208-v1",
+    "getPublicDirectoryData-contributions-20261209-v2",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,

@@ -1,7 +1,5 @@
 "use client";
 
-import { residentConditionMetrics } from "@/lib/resident-conditions";
-import { ConditionMetricsGrid } from "./condition-metrics-grid";
 import type { SurveyQuote } from '@/lib/external-survey/presentation';
 import type { PublicSurveyExperience } from "@/lib/staz-survey/domain";
 import type { ReactNode } from "react";
@@ -148,7 +146,6 @@ export function DepartmentExperienceTabs({
   const selectedReviews = reviews.filter((review) => perspectiveForReview(review) === selected.key);
   const surveySelected = selected.key === "intern" ? surveyExperiences : [];
   const residentSelected = selected.key === "resident_or_physician" ? residentQuotes : [];
-  const nativeConditions = residentConditionMetrics(selectedReviews);
   const recommendation = experienceRecommendation(selectedReviews, surveySelected);
   const surveyMetrics = [...new Set(surveySelected.flatMap(r => r.ratings.map(v => v.code)))].filter(code => code !== 'ELECTIVE_RECOMMENDATION').map(code => {
     const values = surveySelected.flatMap(r => r.ratings.filter(v => v.code === code));
@@ -202,7 +199,6 @@ export function DepartmentExperienceTabs({
       </div>
 
       {selected.key === "resident_or_physician" && residentMetrics}
-      {nativeConditions.length > 0 && <section aria-label="תנאי ההתמחות מדיווחים באתר" className="space-y-3 rounded-xl border border-brand-100 p-3 sm:p-4"><h3 className="text-lg font-bold">תנאי ההתמחות · דיווחים באתר</h3><ConditionMetricsGrid metrics={nativeConditions} /></section>}
       <div className="grid gap-4">
         {!hasAnyReviews ? (
           <div className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-4 text-sm text-slate-600">

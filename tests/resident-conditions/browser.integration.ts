@@ -86,8 +86,10 @@ async function main() {
     assert.equal(residentConditionMetrics([published]).find(m => m.key === 'hours')?.value, 8.5);
     await page.goto(base + href);
     await page.getByRole('button', { name: /מתמחים ורופאים/ }).click();
-    const nativePanel = page.getByRole('region', { name: 'תנאי ההתמחות מדיווחים באתר' });
+    const nativePanel = page.locator('[data-survey-state="published"]');
     await nativePanel.waitFor(); assert.ok((await nativePanel.innerText()).includes('2024'));
+    assert.ok((await nativePanel.innerText()).includes('חוויות מתמחים מהאתר'));
+    assert.equal(await page.getByRole('heading', { name: 'תנאי ההתמחות · דיווחים באתר' }).count(), 0);
     const quote = page.locator('[data-experience-quote="native:' + published.id + '"]');
     // Other real historical responses may precede our synthetic record; select by carousel navigation.
     const carousel = page.getByRole('region', { name: 'תגובות מהמחלקה' });

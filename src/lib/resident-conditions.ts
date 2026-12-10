@@ -51,11 +51,14 @@ export function residentConditionValues(data: ResidentConditions): Partial<Recor
 
 // Call only with reviews already admitted by the verified/publication query.
 // No legacy score, unreported value or external aggregate is imputed here.
-export function residentConditionMetrics(reviews: Array<{ reviewerType: string; submission?: { roleDetails: unknown } | null }>): SurveyMetric[] {
-  const reports = reviews.filter(r => r.reviewerType === 'RESIDENT').flatMap(r => {
+export function residentConditionReports(reviews: Array<{ reviewerType: string; submission?: { roleDetails: unknown } | null }>) {
+  return reviews.filter(r => r.reviewerType === 'RESIDENT').flatMap(r => {
     const data = readResidentConditions(r.submission?.roleDetails);
     return data ? [{ year: data.year, values: residentConditionValues(data) }] : [];
   });
+}
+export function residentConditionMetrics(reviews: Parameters<typeof residentConditionReports>[0]): SurveyMetric[] {
+  const reports = residentConditionReports(reviews);
   return (Object.keys(METRICS) as MetricKey[]).flatMap(key => {
     const samples = reports.flatMap(r => r.values[key] === undefined ? [] : [{ value: r.values[key]!, year: r.year }]);
     if (!samples.length) return [];

@@ -240,7 +240,7 @@ export function DepartmentCard({
       </div>}
 
       {department.contribution && <div className="department-card-contribution">
-        <DepartmentContributionBadge contribution={department.contribution} isArray={department.isArrayCard} />
+        <DepartmentContributionBadge contribution={department.contribution} />
       </div>}
 
       <div

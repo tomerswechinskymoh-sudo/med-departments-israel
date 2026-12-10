@@ -38,7 +38,7 @@ export function resolveSurveyScope(specialtyId: string, institutionName: string,
  return {specialtyId:canonicalSurveySpecialty(specialtyId,catalog),institutionId:candidates[0].id};
 }
 
-async function catalog(db: PrismaClient): Promise<Catalog> {
+export async function surveyCatalog(db: PrismaClient): Promise<Catalog> {
   const [specialties, institutions] = await Promise.all([
     db.specialty.findMany({ select: { id: true, slug: true } }),
     db.institution.findMany({ select: { id: true, name: true, slug: true } })
@@ -52,7 +52,7 @@ export async function readSurveySummary(db: PrismaClient, specialtyId: string, v
   // Specialty pages expose approved national aggregates to everyone. Hospital
   // summaries and individual quotations retain the verified-viewer boundary.
   if (local && !canReadSurvey(viewer)) return { ...empty, state: 'locked' };
-  const c = await catalog(db);
+  const c = await surveyCatalog(db);
   const scope = local ? resolveSurveyScope(specialtyId, local.institutionName, c) : { specialtyId: canonicalSurveySpecialty(specialtyId, c), institutionId: null };
   if (!scope) return { ...empty, state: 'empty' };
   const source = await db.externalSurveySource.findFirst({ where: sourceWhere, select: { title: true, datasetHash: true, quoteRightsStatus: true, quoteRightsEvidence: true } });
@@ -74,7 +74,7 @@ export async function residentDirectoryCounts(db: PrismaClient, cards: ResidentD
   if (!cards.length) return result;
   const source = await db.externalSurveySource.findFirst({ where: { ...sourceWhere, quoteRightsStatus: 'DOCUMENTED', quoteRightsEvidence: { not: Prisma.DbNull } }, select: { datasetHash: true } });
   if (!source) return result;
-  const c = await catalog(db);
+  const c = await surveyCatalog(db);
   const targets = cards.map(card => ({ card, scope: resolveSurveyScope(card.specialtyId, card.institutionName, c) }));
   const scopes = targets.flatMap(t => t.scope ? [t.scope] : []);
   if (!scopes.length) return result;
