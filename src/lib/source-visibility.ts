@@ -1,3 +1,4 @@
+import { isPermanentDepartment, PERMANENT_MISSING_DETAILS } from '@/lib/permanent-departments';
 // Provenance inventory: MASTER_Spec/Dept + Data_Exp import mappings, and
 // DepartmentExternalMetric/Person.sourceName. Never infer provenance from UI titles.
 export type SourceVisibility = { ima: boolean; imaFinance?: boolean; imaExams?: boolean; duns100: boolean; revision?: number };
@@ -47,7 +48,9 @@ export function projectVisibleSources<T>(value: T, flags: SourceVisibility, rela
       if (metricIsHidden(key, flags)) { result[key] = Array.isArray(item) ? [] : null; continue; }
       // Specialty.description is copied from imaSyllabusText by the CSV importer.
       if (!flags.ima && key === 'description' && context.toLowerCase() === 'specialty') { result[key] = ''; continue; }
-      if (key === 'dataSourceNotes' && (!flags.ima || !imaEnabled(flags, 'salary') || !imaEnabled(flags, 'boardPassA') || !flags.duns100)) { result[key] = null; continue; }
+      // This owner-supplied missing-data notice contains no external-source data.
+      const permanentNotice = key === 'dataSourceNotes' && isPermanentDepartment(typeof row.id === 'string' ? row.id : null) && item === PERMANENT_MISSING_DETAILS;
+      if (key === 'dataSourceNotes' && !permanentNotice && (!flags.ima || !imaEnabled(flags, 'salary') || !imaEnabled(flags, 'boardPassA') || !flags.duns100)) { result[key] = null; continue; }
       result[key] = project(item, key);
     }
     return result;

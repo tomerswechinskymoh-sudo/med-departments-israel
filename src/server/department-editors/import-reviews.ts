@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { correctionSchema, type CorrectionValues } from '@/lib/department-correction-fields';
 import { CorrectionError, lockDepartment, recordCorrection, reapplyCorrections } from './corrections';
 import { escapeHtml, getBaseUrl, sendTransactionalEmail } from '@/lib/services/email';
+import { correctionProtectionEnds, IMPORT_POLICY_KEY, importPolicyContext, importResponseFields } from '@/lib/department-correction-policy';
+import { lastDepartmentEditor } from './last-editor';
 
 type Tx = Prisma.TransactionClient;
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -15,16 +17,28 @@ export async function canRespondToImport(tx: Pick<Tx, 'user' | 'departmentEditor
 // Called inside the import row transaction, after reading the new source and
 // before commit. The imported file remains in DataImportBatch as source evidence.
 export async function preserveDepartmentImport(tx: Tx, departmentId: string, batchId: string, incoming: CorrectionValues, absentFromFile = false) {
-  const overrides = await tx.departmentFieldOverride.findMany({ where: { departmentId } });
-  for (const recipientUserId of new Set(overrides.map(row => row.editedByUserId))) {
-    const owned = overrides.filter(row => row.editedByUserId === recipientUserId);
-    await tx.departmentImportReview.updateMany({ where: { departmentId, recipientUserId, status: 'PENDING', batchId: { not: batchId } }, data: { status: 'SUPERSEDED', resolvedAt: new Date() } });
-    await tx.departmentImportReview.upsert({ where: { batchId_departmentId_recipientUserId: { batchId, departmentId, recipientUserId } }, create: {
-      batchId, departmentId, recipientUserId, absentFromFile,
-      currentValues: json(Object.fromEntries(owned.map(row => [row.fieldKey, row.value]))),
-      importedValues: json(Object.fromEntries(owned.filter(row => row.fieldKey in incoming).map(row => [row.fieldKey, incoming[row.fieldKey]]))),
-      versions: json(Object.fromEntries(owned.map(row => [row.fieldKey, overrideVersion(row)]))),
-    }, update: {} });
+  const now = new Date();
+  const overrides = await tx.departmentFieldOverride.findMany({ where: { departmentId }, include: { review: { select: { createdAt: true } } } });
+  // Missing/blank cells are not newer data. Keep the last saved value until a
+  // subsequent upload actually supplies a replacement for that field.
+  const replaced = overrides.filter(row => !absentFromFile && row.fieldKey in incoming && incoming[row.fieldKey] !== null && incoming[row.fieldKey] !== '' && correctionProtectionEnds(row.review.createdAt) <= now);
+  if (replaced.length) await tx.departmentFieldOverride.deleteMany({ where: { departmentId, fieldKey: { in: replaced.map(row => row.fieldKey) } } });
+  const retained = overrides.filter(row => !replaced.includes(row));
+  const editor = await lastDepartmentEditor(tx, departmentId);
+  if (!overrides.length && !editor) return;
+  await tx.departmentImportReview.updateMany({ where: { departmentId, status: { in: ['PENDING', 'IMPORTED'] }, batchId: { not: batchId } }, data: { status: 'SUPERSEDED', resolvedAt: now } });
+  // One message per department/upload, only to its latest department editor.
+  // The edit history survives expiration, so later imports still notify them.
+  if (editor && !await tx.departmentImportReview.findFirst({ where: { batchId, departmentId }, select: { id: true } })) {
+    await tx.departmentImportReview.create({ data: {
+      batchId, departmentId, recipientUserId: editor.userId, absentFromFile,
+      status: retained.length ? 'PENDING' : 'IMPORTED',
+      currentValues: json(Object.fromEntries(overrides.map(row => [row.fieldKey, row.value]))),
+      importedValues: json(Object.fromEntries(overrides.filter(row => row.fieldKey in incoming).map(row => [row.fieldKey, incoming[row.fieldKey]]))),
+      versions: json({ ...Object.fromEntries(retained.map(row => [row.fieldKey, overrideVersion(row)])), [IMPORT_POLICY_KEY]: {
+        lastEditorUpdateAt: editor.editedAt.toISOString(), retainedFields: retained.map(row => row.fieldKey), replacedFields: replaced.map(row => row.fieldKey),
+      } }),
+    } });
   }
   await reapplyCorrections(tx, departmentId);
 }
@@ -37,7 +51,7 @@ export async function respondToImport(userId: string, id: string, actions: Recor
     await lockDepartment(tx, reference.departmentId);
     const review = await tx.departmentImportReview.findUniqueOrThrow({ where: { id } });
     if (review.status !== 'PENDING') throw new CorrectionError(409, 'הבקשה כבר טופלה או הוחלפה בייבוא חדש.');
-    const fields = Object.keys(review.currentValues as object);
+    const fields = importResponseFields(review.currentValues as object, review.versions);
     if (JSON.stringify(fields.sort()) !== JSON.stringify(Object.keys(actions).sort())) throw new CorrectionError(400, 'יש לבחור פעולה לכל אחד מהשדות.');
     const overrides = await tx.departmentFieldOverride.findMany({ where: { departmentId: review.departmentId, fieldKey: { in: fields } } });
     if (overrides.length !== fields.length || overrides.some(row => overrideVersion(row) !== (review.versions as Record<string, string>)[row.fieldKey])) throw new CorrectionError(409, 'הנתונים השתנו מאז משלוח המייל. הנתונים העדכניים נשמרו; אפשר לעדכן אותם בעמוד עריכת המחלקה.');
@@ -47,7 +61,8 @@ export async function respondToImport(userId: string, id: string, actions: Recor
       if (actions[field] === 'IMPORT') {
         if (!(field in incoming)) throw new CorrectionError(400, 'אין בקובץ ערך זמין לשדה שנבחר.');
         changes[field] = incoming[field];
-      } else if (actions[field] !== 'KEEP') throw new CorrectionError(400, 'בחירה לא תקינה.');
+      } else if (actions[field] === 'KEEP') changes[field] = (review.currentValues as CorrectionValues)[field];
+      else throw new CorrectionError(400, 'בחירה לא תקינה.');
     }
     if (Object.keys(changes).length) {
       const parsed = correctionSchema.safeParse(changes);
@@ -61,27 +76,40 @@ export async function respondToImport(userId: string, id: string, actions: Recor
 }
 
 export async function sendDepartmentImportEmails(db: Prisma.TransactionClient | typeof prisma = prisma, batchId?: string) {
-  const rows = await db.departmentImportReview.findMany({ where: { ...(batchId ? { batchId } : {}), status: 'PENDING', OR: [{ emailState: { in: ['PENDING', 'FAILED'] } }, { emailState: 'SENDING', emailLeaseAt: { lt: new Date(Date.now() - 5 * 60_000) } }] }, orderBy: { createdAt: 'asc' } });
+  const rows = await db.departmentImportReview.findMany({ where: { ...(batchId ? { batchId } : {}), status: { in: ['PENDING', 'IMPORTED'] }, OR: [{ emailState: { in: ['PENDING', 'FAILED'] } }, { emailState: 'SENDING', emailLeaseAt: { lt: new Date(Date.now() - 5 * 60_000) } }] }, orderBy: { createdAt: 'asc' } });
   let sent = 0, failed = 0, skipped = 0;
   for (const row of rows) {
     if (sent + failed > 0) await new Promise(resolve => setTimeout(resolve, 600));
-    const claim = await db.departmentImportReview.updateMany({ where: { id: row.id, status: 'PENDING', emailState: row.emailState, emailAttempts: row.emailAttempts }, data: { emailState: 'SENDING', emailLeaseAt: new Date(), emailAttempts: { increment: 1 } } });
+    const claim = await db.departmentImportReview.updateMany({ where: { id: row.id, status: row.status, emailState: row.emailState, emailAttempts: row.emailAttempts }, data: { emailState: 'SENDING', emailLeaseAt: new Date(), emailAttempts: { increment: 1 } } });
     if (!claim.count) continue;
     try {
       const recipient = await db.user.findUnique({ where: { id: row.recipientUserId }, select: { email: true } });
-      if (!recipient || !await canRespondToImport(db, row.recipientUserId, row.departmentId)) {
-        await db.departmentImportReview.update({ where: { id: row.id }, data: { emailState: 'SKIPPED', lastEmailError: 'אין לנמען הרשאת עריכה פעילה; נדרש טיפול מנהל.' } }); skipped++; continue;
+      const latestEditor = await lastDepartmentEditor(db, row.departmentId);
+      if (!recipient || latestEditor?.userId !== row.recipientUserId || !await canRespondToImport(db, row.recipientUserId, row.departmentId)) {
+        await db.departmentImportReview.update({ where: { id: row.id }, data: { emailState: 'SKIPPED', lastEmailError: 'הנמען אינו העורך האחרון או שאין לו הרשאת עריכה פעילה; נדרש טיפול מנהל.' } }); skipped++; continue;
       }
       const department = await db.department.findUniqueOrThrow({ where: { id: row.departmentId }, select: { name: true, institution: { select: { name: true } } } });
       const url = `${getBaseUrl()}/my-departments/import-updates/${row.id}`;
       const label = `${department.institution.name} · ${department.name}`;
-      const text = `הועלה קובץ נתונים חדש לאתר התמחות.org עבור ${label}. האם הנתונים שעדכנת במחלקה עדיין העדכניים ביותר?\nהנתונים שהזנת נשארו באתר. בקישור אפשר להשוות לנתוני הקובץ, לאשר שהנתון הקיים עדיין נכון, לערוך אותו או לבחור את נתון הקובץ. נדרשת התחברות לחשבון בעל ההרשאה.\n${row.absentFromFile ? 'המחלקה אינה מופיעה בקובץ החדש; התיקונים הידניים נשמרו.\n' : ''}${url}`;
-      const result = await sendTransactionalEmail({ to: recipient.email, subject: `בדיקת עדכניות נתוני המחלקה — ${label}`, text, html: `<div dir="rtl"><p>${escapeHtml(text.split('\n')[0])}</p><p>הנתונים שהזנת נשארו באתר. אפשר לאשר שהם עדיין עדכניים, לערוך אותם או לאמץ את נתוני הקובץ החדש.</p>${row.absentFromFile ? '<p>המחלקה אינה מופיעה בקובץ החדש.</p>' : ''}<p><a href="${escapeHtml(url)}">להשוואה ואישור הנתונים במחלקה שלך</a></p><p>נדרשת התחברות לחשבון בעל הרשאת עריכה.</p></div>`, idempotencyKey: `department-import-${row.id}` });
+      const context = importPolicyContext(row.versions);
+      const editedAt = new Date(context?.lastEditorUpdateAt ?? latestEditor.editedAt);
+      const lastEditDate = editedAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
+      const lines = [
+        `משרד הבריאות עדכן את נתוני ${label} באתר התמחות.org.`,
+        `העדכון האחרון של המחלקה בידי בכיר: ${lastEditDate}.`,
+        'אנחנו מזמינים אותך לעיין בנתונים ולעדכן את פרטי המחלקה אם יש צורך.',
+        'עריכה שמורה גוברת על נתוני הקובץ למשך שנתיים מתאריך העריכה. לאחר שנתיים נתון חדש בקובץ גובר על העריכה. שדה שלא נמסר בקובץ נשמר.',
+        ...(context?.replacedFields.length ? ['נתונים שעריכתם בוצעה לפני שנתיים או יותר הוחלפו לפי הקובץ החדש; אפשר לעיין בשינויים ולעדכן מחדש.'] : []),
+        ...(row.absentFromFile ? ['המחלקה אינה מופיעה בקובץ החדש; העריכות השמורות לא הוחלפו.'] : []),
+        'נדרשת התחברות לחשבון בעל הרשאת עריכה.',
+      ];
+      const text = [...lines, url].join('\n');
+      const result = await sendTransactionalEmail({ to: recipient.email, subject: `משרד הבריאות עדכן את נתוני המחלקה — ${label}`, text, html: `<div dir="rtl">${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}<p><a href="${escapeHtml(url)}">לעיון בעדכון ולעריכת המחלקה</a></p></div>`, idempotencyKey: `department-import-${row.id}` });
       if (!result.delivered) throw new Error('Email provider did not deliver');
       await db.departmentImportReview.update({ where: { id: row.id }, data: { emailState: 'SENT', emailSentAt: new Date(), lastEmailError: null } }); sent++;
     } catch {
       await db.departmentImportReview.update({ where: { id: row.id }, data: { emailState: 'FAILED', lastEmailError: 'שליחת המייל נכשלה. הנתונים נשמרו וניתן לנסות שוב מפאנל הניהול.' } }); failed++;
     }
   }
-  return { sent, failed, skipped, remaining: await db.departmentImportReview.count({ where: { ...(batchId ? { batchId } : {}), status: 'PENDING', emailState: 'PENDING' } }) };
+  return { sent, failed, skipped, remaining: await db.departmentImportReview.count({ where: { ...(batchId ? { batchId } : {}), status: { in: ['PENDING', 'IMPORTED'] }, emailState: 'PENDING' } }) };
 }

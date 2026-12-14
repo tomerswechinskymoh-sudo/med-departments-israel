@@ -1,5 +1,6 @@
 import { preserveDepartmentImport, sendDepartmentImportEmails } from "@/server/department-editors/import-reviews";
 import { lockDepartment } from "@/server/department-editors/corrections";
+import { PERMANENT_DEPARTMENT_IDS, permanentDepartmentForCsv, isPermanentDepartment } from '@/lib/permanent-departments';
 import { editableMetricDefinitions, editorMetricValue } from "@/lib/department-editor-fields";
 import type { CorrectionValues } from "@/lib/department-correction-fields";
 import crypto from "crypto";
@@ -1232,6 +1233,14 @@ async function ensureDepartmentFromCsv(
     stableKey: string;
   }
 ) {
+  const permanent = permanentDepartmentForCsv(input.institutionName, input.specialtyName, input.subDepartment);
+  if (permanent) {
+    const department = await db.department.findUnique({ where: { id: permanent.id }, include: { institution: true, specialty: true } });
+    if (department) {
+      const updated = await db.department.update({ where: { id: department.id }, data: { importStableKey: input.stableKey } });
+      return { institution: department.institution, specialty: department.specialty, department: updated };
+    }
+  }
   const institution = await ensureInstitution(db, {
     name: input.institutionName,
     type: input.institutionType
@@ -1310,6 +1319,7 @@ async function hideDepartmentsAbsentFromLatestMasterDept(
 
   const staleDepartments = await db.department.findMany({
     where: {
+      id: { notIn: PERMANENT_DEPARTMENT_IDS },
       importStableKey: {
         not: null,
         notIn: input.importedStableKeys
@@ -1491,7 +1501,7 @@ async function importDepartmentCsv(
               newResidents2024.value !== null ? Math.round(newResidents2024.value) : department.newResidentsThisYear,
             shlavAlephPassRate: stageA.value ?? department.shlavAlephPassRate,
             shlavBetPassRate: stageB.value ?? department.shlavBetPassRate,
-            dataSourceNotes: nonEmptyValues(table.headers.map((header, index) => table.sourceNotes?.values[index])).join(" | ") || department.dataSourceNotes
+            dataSourceNotes: nonEmptyValues(table.headers.map((header, index) => table.sourceNotes?.values[index])).join(" | ") || (isPermanentDepartment(department.id) ? "נתונים מקובץ משרד הבריאות המעודכן" : department.dataSourceNotes)
           }
         });
 
@@ -1634,7 +1644,7 @@ async function importDepartmentCsv(
       await preserveDepartmentImport(tx, department.id, batch.id, {}, true);
     }, { timeout: 30000 });
   }
-  const notifications = await sendDepartmentImportEmails(db);
+  const notifications = await sendDepartmentImportEmails(db, batch.id);
   return { batchId: batch.id, imported, failed, staleHidden, rows: selectedRows.length, totalRows: table.rows.length, notifications };
 }
 

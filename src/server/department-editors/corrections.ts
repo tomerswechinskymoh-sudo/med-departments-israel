@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { correctionLabels, correctionSchema, type CorrectionValues } from '@/lib/department-correction-fields';
 import { editableMetricDefinitions, editorMetricValue } from '@/lib/department-editor-fields';
+import { permanentDepartmentDisplay, permanentDepartmentDataSelect } from '@/lib/permanent-departments';
 
 type Tx = Prisma.TransactionClient;
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -11,7 +12,8 @@ export async function lockDepartment(tx: Tx, departmentId: string) {
   await tx.$queryRaw`SELECT id FROM "Department" WHERE id = ${departmentId} FOR UPDATE`;
 }
 export async function departmentValues(tx: Tx, departmentId: string): Promise<CorrectionValues> {
-  const d = await tx.department.findUniqueOrThrow({ where: { id: departmentId }, include: { metrics: true } });
+  const record = await tx.department.findUniqueOrThrow({ where: { id: departmentId }, include: { metrics: true, fieldOverrides: permanentDepartmentDataSelect.fieldOverrides } });
+  const d = permanentDepartmentDisplay(record);
   const values: CorrectionValues = {};
   for (const field of Object.keys(correctionLabels)) {
     values[field] = field in editableMetricDefinitions ? editorMetricValue(d.metrics, field as keyof typeof editableMetricDefinitions) : (d as unknown as CorrectionValues)[field];
@@ -68,7 +70,8 @@ export async function reviewCorrection(adminId: string, id: string, version: str
     const reference = await tx.departmentEditReview.findUniqueOrThrow({ where: { id } });
     await lockDepartment(tx, reference.departmentId);
     const review = await tx.departmentEditReview.findUniqueOrThrow({ where: { id } });
-    if (review.updatedAt.toISOString() !== version || review.status === 'REJECTED') throw new CorrectionError(409, 'התיקון השתנה או כבר נדחה. רעננו את העמוד.');
+    if (review.status !== 'PENDING_REVIEW') throw new CorrectionError(409, 'התיקון כבר טופל ונשמר ביומן העריכות. אין צורך לאשר אותו שוב.');
+    if (review.updatedAt.toISOString() !== version) throw new CorrectionError(409, 'התיקון השתנה. רעננו את העמוד.');
     const fields = Object.keys(review.changes as object);
     const active = await tx.departmentFieldOverride.findMany({ where: { departmentId: review.departmentId, fieldKey: { in: fields }, reviewId: id } });
     const activeFields = active.map(row => row.fieldKey).sort();

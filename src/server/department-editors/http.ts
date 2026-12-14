@@ -15,4 +15,5 @@ export function refreshDepartmentEditor(departmentId: string) {
   revalidatePath('/departments');
   revalidatePath('/compare');
   revalidatePath(`/my-departments/${departmentId}`);
+  revalidatePath('/admin/department-corrections');
 }

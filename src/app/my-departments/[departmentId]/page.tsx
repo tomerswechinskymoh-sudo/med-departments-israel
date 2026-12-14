@@ -1,3 +1,4 @@
+import { permanentDepartmentDisplay, permanentDepartmentDataSelect } from '@/lib/permanent-departments';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAuth } from '@/lib/auth-guards';
@@ -14,7 +15,8 @@ export default async function EditDepartment({ params }: { params: Promise<{ dep
   const session = await requireAuth();
   const { departmentId } = await params;
   if (!await canEditDepartment(session.userId, departmentId)) return <PageShell className="space-y-4 py-10"><h1 className="text-2xl font-bold">אין הרשאת עריכה למחלקה זו</h1><p>ייתכן שההרשאה בוטלה. אפשר לבדוק את רשימת המחלקות שלך באזור האישי.</p><Link className="underline" href="/my-departments">למחלקות שלי</Link></PageShell>;
-  const department = await prisma.department.findUnique({ where: { id: departmentId }, include: { institution: true, specialty: true, metrics: true, yearlyMetrics: { where: { year: 2026 } }, committees: { orderBy: { date: 'desc' } } } });
+  const rawDepartment = await prisma.department.findUnique({ where: { id: departmentId }, include: { fieldOverrides: permanentDepartmentDataSelect.fieldOverrides, institution: true, specialty: true, metrics: true, yearlyMetrics: { where: { year: 2026 } }, committees: { orderBy: { date: 'desc' } } } });
+  const department = rawDepartment ? permanentDepartmentDisplay(rawDepartment) : null;
   if (!department) notFound();
   const initialValues: Record<string, string> = Object.fromEntries(['shortSummary', 'about', 'contactName', 'publicContactEmail', 'publicContactPhone'].map(key => [key, (department[key as keyof typeof department] as string | null) ?? '']));
   for (const key of Object.keys(editableMetricDefinitions) as (keyof typeof editableMetricDefinitions)[]) initialValues[key] = String(editorMetricValue(department.metrics, key) ?? '');

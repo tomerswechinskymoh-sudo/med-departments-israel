@@ -3,6 +3,7 @@ import {
   normalizeDepartmentNameSubDepartment
 } from "@/lib/department-normalization";
 import { metricRegistryEntryFor } from "@/lib/imported-metric-resolver";
+import { PERMANENT_DEPARTMENT_IDS } from '@/lib/permanent-departments';
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
@@ -392,6 +393,7 @@ async function mergeSimpleRelations(
 export async function findStaleDepartmentRepairPairs(db: DbClient) {
   const departments = await db.department.findMany({
     where: {
+      id: { notIn: PERMANENT_DEPARTMENT_IDS },
       importStableKey: {
         not: null
       }

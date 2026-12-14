@@ -1,3 +1,4 @@
+import { isPermanentDepartment, PERMANENT_MISSING_DETAILS, NATIONAL_WAITING_KEYS } from '@/lib/permanent-departments';
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
 import { DepartmentContributionBanner } from '@/components/departments/department-contribution';
 import { DepartmentCommittees, ArrayDepartmentDescriptions } from "@/components/departments/department-committees";
@@ -1411,7 +1412,9 @@ export default async function DepartmentDetailsPage({
     arrayDepartments.length;
   const importedDepartmentMetrics = department.metrics;
   const importedDepartmentYearlyMetrics = department.yearlyMetrics;
-  const importedSpecialtyMetrics = department.specialty.metrics;
+  const permanentDepartment = isPermanentDepartment(department.id);
+  const missingPermanentDetails = permanentDepartment && department.dataSourceNotes === PERMANENT_MISSING_DETAILS;
+  const importedSpecialtyMetrics = missingPermanentDetails ? department.specialty.metrics.filter(row => NATIONAL_WAITING_KEYS.includes(row.metricKey)) : department.specialty.metrics;
   const contactEmails = splitContactEmails(department.publicContactEmail);
   const websiteUrl = department.websiteUrl ?? department.institution.websiteUrl;
   const departmentNewResidentsRows =
@@ -1704,10 +1707,10 @@ export default async function DepartmentDetailsPage({
     (sum, opening) => sum + (opening.openingsCount ?? 0),
     0,
   );
-  const openAlexResearchMetrics = department.researchMetrics.filter(
+  const openAlexResearchMetrics = (missingPermanentDetails ? [] : department.researchMetrics).filter(
     (metric) => metric.source === "OpenAlex",
   );
-  const profileHeads: ProfileManagerRow[] = isMedicalArrayProfile
+  const profileHeads: ProfileManagerRow[] = missingPermanentDetails ? [] : isMedicalArrayProfile
     ? arrayDepartments.map((arrayDepartment): ProfileManagerRow => {
         const departmentEmails = splitContactEmails(
           arrayDepartment.publicContactEmail,
@@ -1797,11 +1800,9 @@ export default async function DepartmentDetailsPage({
   const nationalActualDurationYears = durationYearsFromMetric(
     specialtyActualDurationMetric,
   );
-  const medianWaitingMetric = findImportedMetric(
-    importedDepartmentMetrics,
-    "זמן_המתנה_חציוני_לתקן",
-    "medianWaitingTime",
-  );
+  const departmentWaitingMetric = findImportedMetric(importedDepartmentMetrics, ...NATIONAL_WAITING_KEYS);
+  const usesNationalWaiting = permanentDepartment && !departmentWaitingMetric;
+  const medianWaitingMetric = departmentWaitingMetric ?? (permanentDepartment ? findImportedMetric(importedSpecialtyMetrics, ...NATIONAL_WAITING_KEYS) : null);
   const womenPercentMetric = findImportedMetric(
     importedDepartmentMetrics,
     "אחוז_נשים",
@@ -2109,7 +2110,9 @@ export default async function DepartmentDetailsPage({
     {
       id: "residency-median-waiting-time",
       metricKey: "medianWaitingTime",
-      label: LICENSE_TO_RESIDENCY_WAIT_TIME_LABEL,
+      label: usesNationalWaiting ? 'זמן המתנה — חציון ארצי לתחום' : LICENSE_TO_RESIDENCY_WAIT_TIME_LABEL,
+      metricType: usesNationalWaiting ? 'חציון ארצי לתחום — לא נתון מחלקתי' : 'נתון מחלקתי',
+      caption: usesNationalWaiting ? 'נתון המחלקה לא סופק; מוצג החציון הארצי של תחום ההתמחות.' : undefined,
       value: medianWaitingMetric
         ? formatImportedMetricValue(medianWaitingMetric)
         : null,
@@ -2119,7 +2122,7 @@ export default async function DepartmentDetailsPage({
       ),
       tooltip: metadataTooltip(
         medianWaitingMeta,
-        "זמן מקבלת רישיון עד תחילת התמחות לפי נתון מחלקתי מיובא.",
+        usesNationalWaiting ? "החציון הארצי בתחום ההתמחות; אינו זמן ההמתנה במחלקה זו. נתון המחלקה לא סופק." : "זמן מקבלת רישיון עד תחילת התמחות לפי נתון מחלקתי מיובא.",
       ),
       lastUpdated: medianWaitingMetric?.lastUpdated,
       sourceUrl: medianWaitingMeta?.sourceUrl,

@@ -1,3 +1,4 @@
+import { PERMANENT_DEPARTMENT_IDS, isPermanentDepartment, NATIONAL_WAITING_KEYS, nationalWaitingMedian, permanentDepartmentDataSelect, permanentDepartmentDisplay, PERMANENT_MISSING_DETAILS } from '@/lib/permanent-departments';
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
 import { summarizeContributions, compareContributingDepartments } from '@/lib/department-contribution';
 import {
@@ -92,9 +93,7 @@ const openingCriteriaSelect = {
 } satisfies Prisma.OpeningAcceptanceCriteriaSelect;
 
 const publicImportedDepartmentWhere = {
-  importStableKey: {
-    not: null
-  }
+  OR: [{ id: { in: PERMANENT_DEPARTMENT_IDS } }, { importStableKey: { not: null } }]
 } satisfies Prisma.DepartmentWhereInput;
 
 const ACTIVE_RESIDENTS_METRIC_KEYS = [
@@ -332,7 +331,7 @@ const publicDepartmentFilterSelect = {
   }
 } satisfies Prisma.DepartmentSelect;
 
-const publicDisplayableResidentCountWhere = {
+const nonzeroResidentCountWhere = {
   NOT: {
     OR: [
       {
@@ -359,6 +358,10 @@ const publicDisplayableResidentCountWhere = {
       }
     ]
   }
+} satisfies Prisma.DepartmentWhereInput;
+
+const publicDisplayableResidentCountWhere = {
+  OR: [{ id: { in: PERMANENT_DEPARTMENT_IDS } }, nonzeroResidentCountWhere]
 } satisfies Prisma.DepartmentWhereInput;
 
 const HIDDEN_PUBLIC_SPECIALTY_NAMES = [
@@ -397,6 +400,7 @@ export const publicVisibleDepartmentWhere = {
 } satisfies Prisma.DepartmentWhereInput;
 
 export function hasDisplayableResidentCount(department: {
+  id?: string;
   residentsCount?: number | null;
   metrics?: Array<{ metricKey?: string | null; value?: number | null; rawValue?: string | null }>;
 }) {
@@ -429,6 +433,7 @@ function parseActiveResidentsCount(value: string | number | null | undefined) {
 }
 
 export function getPublicDepartmentVisibility(department: {
+  id?: string;
   residentsCount?: number | null;
   metrics?: Array<{ metricKey?: string | null; value?: number | null; rawValue?: string | null }>;
 }) {
@@ -467,7 +472,7 @@ export function getPublicDepartmentVisibility(department: {
   const positiveSource = sources.find((source) => source.value > 0);
 
   return {
-    isPublic: !zeroSource,
+    isPublic: isPermanentDepartment(department.id) || !zeroSource,
     parsedActiveResidents: zeroSource?.value ?? positiveSource?.value ?? null,
     zeroSource: zeroSource ?? null,
     positiveSource: positiveSource ?? null,
@@ -564,7 +569,7 @@ function publicDepartmentSearchHospitalTerms(department: PublicDepartmentHospita
   const assignment = effectiveHospitalAssignmentForPublicDepartment(department);
   return assignment.isReassigned
     ? [assignment.effectiveHospitalName]
-    : [department.institution.name, assignment.effectiveHospitalName];
+    : [department.institution.name, assignment.effectiveHospitalName, ...(/פוריה/.test(department.institution.name) ? ['מרכז רפואי צפון', 'המרכז הרפואי צפון'] : [])];
 }
 
 const dataExplanationSelect = {
@@ -1042,6 +1047,7 @@ export async function getHomePageData() {
       publicPrisma.department.findMany({
         where: publicVisibleDepartmentWhere,
         include: {
+          fieldOverrides: permanentDepartmentDataSelect.fieldOverrides,
           institution: true,
           specialty: true,
           reviews: {
@@ -1190,7 +1196,7 @@ export async function getHomePageData() {
     ]);
 
   return {
-    featuredDepartments: featuredDepartments.map((department) => ({
+    featuredDepartments: featuredDepartments.map(permanentDepartmentDisplay).map((department) => ({
       id: department.id,
       slug: canonicalDepartmentSlugForRecord(department),
       name: formatDepartmentDisplayName(department.name, department.specialty.name),
@@ -1241,7 +1247,7 @@ export async function getHomePageData() {
 }
 
 const getPublicDepartmentOptions = publicDataCache(
-    "getDepartmentOptions-lev-hasharon-v1",
+    "getDepartmentOptions-lev-hasharon-v1-permanent-20261214",
     async () => {
       if (isNextProductionBuildPhase()) return [];
 
@@ -1266,7 +1272,7 @@ export async function getDepartmentOptions() {
 }
 
 const getCachedSignupDepartmentOptions = publicDataCache(
-  "getSignupDepartmentOptions-v1",
+  "getSignupDepartmentOptions-v1-permanent-20261214",
   async () => {
     if (isNextProductionBuildPhase()) return [];
 
@@ -1326,7 +1332,7 @@ function toDirectoryFilterDepartment(
 }
 
 const getDirectoryFiltersCached = publicDataCache(
-    "getDirectoryFilters-lev-hasharon-v1",
+    "getDirectoryFilters-lev-hasharon-v1-permanent-20261214",
     async () => {
       if (isNextProductionBuildPhase()) {
         return {
@@ -1514,13 +1520,14 @@ async function getPublicDirectoryData(
       shortSummary: true,
       coverImageUrl: true,
       dataLastUpdated: true,
+      ...permanentDepartmentDataSelect,
       institutionId: true,
       specialtyId: true,
       institution: {
         select: compactInstitutionSelect
       },
       specialty: {
-        select: { ...compactSpecialtySelect, metrics: { where: { metricKey: { in: ["מעבר_שלב_א", "מעבר_שלב_ב", "boardStageAPassRate", "boardStageBPassRate"] } }, select: compactDepartmentMetricSelect } }
+        select: { ...compactSpecialtySelect, metrics: { where: { metricKey: { in: ["מעבר_שלב_א", "מעבר_שלב_ב", "boardStageAPassRate", "boardStageBPassRate", ...NATIONAL_WAITING_KEYS] } }, select: compactDepartmentMetricSelect } }
       },
       medicalArray: {
         select: {
@@ -1607,7 +1614,7 @@ async function getPublicDirectoryData(
     orderBy: [{ institution: { name: "asc" } }, { name: "asc" }]
   });
 
-  const publicDepartments = departments.filter(hasDisplayableResidentCount);
+  const publicDepartments = departments.map(permanentDepartmentDisplay).filter(hasDisplayableResidentCount);
   const searchedDepartments = filters.search
     ? publicDepartments.filter((department) => {
         const displayName = formatDepartmentDisplayName(department.name, department.specialty.name);
@@ -1735,6 +1742,7 @@ async function getPublicDirectoryData(
       city: publicInstitution.city,
       region: publicInstitution.region,
       specialtyName: department.specialty.name,
+      nationalWaitingMedian: isPermanentDepartment(department.id) && importedMetricValue(department.metrics, ...NATIONAL_WAITING_KEYS) === null ? nationalWaitingMedian(department.specialty.metrics) : null,
       coverImageUrl: department.coverImageUrl ?? department.institution.coverImageUrl,
       shortSummary: department.shortSummary,
       reviewCount: department.reviews.length,
@@ -1755,8 +1763,8 @@ async function getPublicDirectoryData(
       expectedOpeningsCount,
       estimatedPublicationsCount: latestResearchMetric?.publicationsCount ?? null,
       estimatedPublicationsYear: latestResearchMetric?.year ?? null,
-      shlavAlephPassRate,
-      shlavBetPassRate,
+      shlavAlephPassRate: department.dataSourceNotes === PERMANENT_MISSING_DETAILS && isPermanentDepartment(department.id) ? null : shlavAlephPassRate,
+      shlavBetPassRate: department.dataSourceNotes === PERMANENT_MISSING_DETAILS && isPermanentDepartment(department.id) ? null : shlavBetPassRate,
       dataLastUpdated: department.dataLastUpdated,
       contribution: summarizeContributions(contributionsById.has(department.id) ? [contributionsById.get(department.id)!] : []),
       isFavorite: false,
@@ -1933,7 +1941,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-contributions-20261209-v2",
+    "getPublicDirectoryData-contributions-20261209-v2-permanent-20261214",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2056,6 +2064,7 @@ async function getPublicSpecialtyDashboardMetrics(specialtyId: string) {
       select: {
         id: true,
         residentsCount: true,
+        ...permanentDepartmentDataSelect,
         medianResidencyLength: true,
         shlavAlephPassRate: true,
         shlavBetPassRate: true,
@@ -2110,7 +2119,7 @@ async function getPublicSpecialtyDashboardMetrics(specialtyId: string) {
       select: { specialtyId: true, metricKey: true, value: true, rawValue: true, sourceNotes: true }
     })
   ]);
-  const publicDepartments = departments.filter(hasDisplayableResidentCount);
+  const publicDepartments = departments.map(permanentDepartmentDisplay).filter(hasDisplayableResidentCount);
   const metricInput = publicDepartments.map((department) => {
     const importedExternalMetrics = department.metrics
       .filter((metric) => typeof metric.value === "number" && Number.isFinite(metric.value))
@@ -2159,7 +2168,7 @@ async function getPublicSpecialtyDashboardMetrics(specialtyId: string) {
 }
 
 const getPublicSpecialtyDashboardMetricsCached = publicDataCache(
-    "getSpecialtyDashboardMetrics:demand-benchmark-v1",
+    "getSpecialtyDashboardMetrics:demand-benchmark-v1-permanent-20261214",
     getPublicSpecialtyDashboardMetrics,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2181,7 +2190,7 @@ export async function getSpecialtyDashboardMetrics(specialtyId?: string | null) 
 }
 
 const getDataExplanationsCached = publicDataCache(
-    "getDataExplanations-forecast-display-2027",
+    "getDataExplanations-forecast-display-2027-permanent-20261214",
     async () => {
   if (isNextProductionBuildPhase()) return [];
 
@@ -2213,11 +2222,12 @@ async function getPublicDepartmentPageData(
     return null;
   }
 
-  const department = await publicPrisma.department.findUnique({
+  const rawDepartment = await publicPrisma.department.findUnique({
     where: {
       id: matchedDepartment.id
     },
     include: {
+      fieldOverrides: permanentDepartmentDataSelect.fieldOverrides,
       institution: true,
       specialty: {
         include: {
@@ -2421,6 +2431,7 @@ async function getPublicDepartmentPageData(
     }
   });
 
+  const department = rawDepartment ? permanentDepartmentDisplay(rawDepartment) : null;
   if (!department || !hasDisplayableResidentCount(department)) {
     return null;
   }
@@ -2656,7 +2667,7 @@ async function getPublicDepartmentPageData(
 }
 
 const getPublicDepartmentPageDataCached = publicDataCache(
-    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1",
+    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-permanent-20261214",
     getPublicDepartmentPageData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2872,9 +2883,9 @@ function comparisonExpectedOpeningsValue(department: ComparisonDepartmentInput) 
   return comparisonMetricDisplay(directMetric) ?? COMPARISON_MISSING_VALUE;
 }
 
-function comparisonMedianWaitingValue(department: ComparisonDepartmentInput) {
+function comparisonMedianWaitingValue(department: ComparisonDepartmentInput, national: string | null = null) {
   const metric = comparisonImportedMetric(department.metrics, "זמן_המתנה_חציוני_לתקן", "medianWaitingTime");
-  return comparisonMetricDisplay(metric) ?? COMPARISON_MISSING_VALUE;
+  return comparisonMetricDisplay(metric) ?? (isPermanentDepartment(department.id) ? national : null) ?? COMPARISON_MISSING_VALUE;
 }
 
 function comparisonActualDurationValue(department: ComparisonDepartmentInput) {
@@ -2922,6 +2933,7 @@ async function getPublicDepartmentComparisonData(input: {
     },
     select: {
       id: true,
+      ...permanentDepartmentDataSelect,
       slug: true,
       name: true,
       medianResidencyLength: true,
@@ -3003,7 +3015,7 @@ async function getPublicDepartmentComparisonData(input: {
   });
 
   const normalizeComparisonDepartment = (department: (typeof departmentsRaw)[number]): ComparisonDepartmentInput => ({
-    ...department,
+    ...permanentDepartmentDisplay(department),
     specialty: {
       ...department.specialty,
       groupAsArray: isRequiredMedicalArraySpecialty(department.specialty.name) || department.specialty.groupAsArray
@@ -3033,6 +3045,8 @@ async function getPublicDepartmentComparisonData(input: {
   const departments = orderedBaseDepartments;
 
   const specialtyIds = Array.from(new Set(departments.map((department) => department.specialty.id)));
+  const nationalWaiting = departments.some(d => isPermanentDepartment(d.id))
+    ? await publicPrisma.specialtyMetric.findMany({ where: { specialtyId: { in: specialtyIds }, metricKey: { in: NATIONAL_WAITING_KEYS } }, select: { specialtyId: true, metricKey: true, value: true, rawValue: true } }) : [];
 
   if (
     specialtyIds.length > 1 ||
@@ -3076,14 +3090,14 @@ async function getPublicDepartmentComparisonData(input: {
         arrayDepartmentCount,
         actualDuration: comparisonActualDurationValue(department),
         expectedOpenings2026: comparisonExpectedOpeningsValue(department),
-        medianWaitingTime: comparisonMedianWaitingValue(department)
+        medianWaitingTime: comparisonMedianWaitingValue(department, nationalWaitingMedian(nationalWaiting.filter(row => row.specialtyId === department.specialty.id)))
       };
     })
   };
 }
 
 const getDepartmentComparisonDataCached = publicDataCache(
-    "getDepartmentComparisonData-lev-hasharon-v1",
+    "getDepartmentComparisonData-lev-hasharon-v1-permanent-20261214",
     getPublicDepartmentComparisonData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,

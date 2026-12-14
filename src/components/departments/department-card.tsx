@@ -1,3 +1,4 @@
+import { isPermanentDepartment } from '@/lib/permanent-departments';
 import { DepartmentContributionBadge } from './department-contribution';
 import type { ContributionSummary } from '@/lib/department-contribution';
 import Link from "next/link";
@@ -172,6 +173,7 @@ export function DepartmentCard({
     hasUpcomingCommittee?: boolean;
     hasResearch: boolean;
     residentsCount?: number | null;
+    nationalWaitingMedian?: string | null;
     newResidentsLatest?: number | null;
     departmentNewResidentsYearly?: Array<{
       year: number;
@@ -341,6 +343,7 @@ export function DepartmentCard({
             </>
           )}
 
+            {department.nationalWaitingMedian && <p className="px-4 py-2 text-sm">זמן המתנה: {department.nationalWaitingMedian}. זהו נתון ארצי לתחום, ולא נתון של המחלקה.</p>}
           {!isRow ? (
             <>
               <p className="mt-4 min-h-[3.5rem] text-sm leading-7 text-slate-600">
@@ -424,9 +427,9 @@ export function DepartmentCard({
             )}
           </div>
 
-          {!isRow ? (
+          {!isRow || (isPermanentDepartment(department.id) && department.residentsCount == null) ? (
             <div className="department-data-pills">
-              <div className="department-data-pill"><span><ProductIcon name="people"/>מתמחים פעילים</span><strong className="department-residents-value">{department.residentsCount ?? "אין נתון"}</strong></div>
+              <div className="department-data-pill"><span><ProductIcon name="people"/>מתמחים פעילים</span><strong className="department-residents-value">{department.residentsCount ?? (isPermanentDepartment(department.id) ? "הנתון לא סופק" : "אין נתון")}</strong></div>
               {typeof department.shlavAlephPassRate === "number" && <div className="department-data-pill"><span><ProductIcon name="award"/>מעבר שלב א׳ בתחום</span><strong>{`${Math.round(department.shlavAlephPassRate).toLocaleString("he-IL")}%`}</strong></div>}
             </div>
           ) : null}
