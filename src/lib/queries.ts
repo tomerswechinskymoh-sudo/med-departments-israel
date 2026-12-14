@@ -3612,6 +3612,7 @@ export async function getOpeningManagementData(
 export async function getAdminDashboardData() {
   const [
     stats,
+    publicDirectory,
     pendingUserVerifications,
     pendingReviewSubmissions,
     pendingDepartmentChangeRequests,
@@ -3638,7 +3639,6 @@ export async function getAdminDashboardData() {
   ] = await Promise.all([
     prisma.$transaction([
       prisma.user.count(),
-      prisma.department.count(),
       prisma.reviewSubmission.count({
         where: {
           status: SubmissionStatus.PENDING_REVIEW
@@ -3682,6 +3682,7 @@ export async function getAdminDashboardData() {
         }
       })
     ]),
+    getPublicDirectoryDataCached({ searchAcrossSpecialties: true }),
     prisma.user.findMany({
       where: {
         verificationStatus: VerificationStatus.PENDING_ADMIN_REVIEW
@@ -4054,15 +4055,15 @@ export async function getAdminDashboardData() {
   return {
     stats: {
       users: stats[0],
-      departments: stats[1],
-      pendingReviewSubmissions: stats[2],
-      pendingOpeningApprovals: stats[3],
-      pendingDepartmentChangeRequests: stats[4],
-      pendingOpeningApplications: stats[5],
-      pendingMistakeReports: stats[6],
-      pendingRepresentativeRequests: stats[7],
-      pendingScrapeRevisions: stats[8],
-      pendingUserVerifications: stats[9]
+      departments: publicDirectory.length,
+      pendingReviewSubmissions: stats[1],
+      pendingOpeningApprovals: stats[2],
+      pendingDepartmentChangeRequests: stats[3],
+      pendingOpeningApplications: stats[4],
+      pendingMistakeReports: stats[5],
+      pendingRepresentativeRequests: stats[6],
+      pendingScrapeRevisions: stats[7],
+      pendingUserVerifications: stats[8]
     },
     pendingUserVerifications,
     pendingReviewSubmissions,

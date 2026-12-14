@@ -302,7 +302,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
         <StatCard label="משתמשים" value={data.stats.users} />
-        <StatCard label="מחלקות" value={data.stats.departments} />
+        <StatCard
+          label="מחלקות ומערכים באתר"
+          value={data.stats.departments}
+          helper="כל מחלקה או מערך נספרים פעם אחת, לפי התצוגה במאגר."
+        />
         <StatCard label="חוויות ממתינות" value={data.stats.pendingReviewSubmissions} />
         <StatCard label="משרות לאישור" value={data.stats.pendingOpeningApprovals} />
         <StatCard label="שינויי מחלקה" value={data.stats.pendingDepartmentChangeRequests} />
