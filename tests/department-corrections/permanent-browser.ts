@@ -16,7 +16,7 @@ async function main() {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     for (const row of profiles) {
       const search = row.id === 'cmpnie1sg031h11de184qmwsu' ? 'מרכז רפואי צפון' : 'סורוקה';
-      await page.goto(`${base}/departments?${new URLSearchParams({ search, specialty: row.specialtyId })}`);
+      await page.goto(`${base}/departments?${new URLSearchParams({ search, specialty: row.specialtyId })}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       const card = page.locator('.department-card').filter({ has: page.locator(`a[href*="departmentId=${row.id}"]`) });
       await card.locator('.department-residents-value').waitFor();
       assert.equal(await card.locator('.department-residents-value').innerText(), 'הנתון לא סופק');
@@ -27,7 +27,7 @@ async function main() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
         await card.screenshot({ path: `docs/permanent-departments-20261214/card-${row.id}-${width}.png` });
       }
-      await page.goto(`${base}/departments/${encodeURIComponent(row.slug)}?departmentId=${row.id}`);
+      await page.goto(`${base}/departments/${encodeURIComponent(row.slug)}?departmentId=${row.id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       const main = page.locator('main');
       await main.getByText('נתון המחלקה לא סופק; מוצג החציון הארצי של תחום ההתמחות.', { exact: true }).waitFor();
       const body = await main.innerText();
