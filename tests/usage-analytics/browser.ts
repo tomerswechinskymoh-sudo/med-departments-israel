@@ -26,6 +26,18 @@ async function main(){
   assert(!JSON.stringify(batches).includes('ANALYTICS_PRIVATE_SENTINEL'));assert(batches.every(b=>b.identity===f.member));
   await page.locator('footer').getByRole('button',{name:'העדפות מדידת שימוש',exact:true}).click();await panel.getByRole('button',{name:'כיבוי המדידה',exact:true}).click();
   await panel.waitFor({state:'hidden'});
+  const ready=()=>page.waitForResponse(r=>r.url().endsWith('/api/usage/preferences')&&r.status()===200);
+  let check=ready();await page.reload({waitUntil:'domcontentloaded'});await check;await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await panel.isVisible(),false,'Reload within the same visit does not repeat the offer');
+  check=ready();await page.locator('footer').getByRole('link',{name:'שאלות נפוצות',exact:true}).click();await check;await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await panel.isVisible(),false,'SPA navigation within the visit does not repeat the offer');
+  const returnVisit=await member.newPage();returnVisit.setDefaultTimeout(60000);let offRequests=0;returnVisit.on('request',r=>{if(r.url().endsWith('/api/usage/events'))offRequests++;});
+  await returnVisit.goto(base+'/about',{waitUntil:'domcontentloaded',timeout:120000});
+  const returnPanel=returnVisit.getByRole('region',{name:'העדפות מדידת שימוש'});await returnPanel.getByRole('heading',{name:'המדידה כבויה — להפעיל מחדש?',exact:true}).waitFor();
+  assert((await returnPanel.innerText()).includes('12 חודשים'));assert.equal((await(await member.request.get(base+'/api/usage/preferences')).json()).enabled,false);
+  await returnVisit.setViewportSize({width:375,height:900});assert.equal(await returnVisit.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await returnPanel.screenshot({path:'docs/usage-year-20261214/return-offer-375.png'});
+  await returnPanel.getByRole('button',{name:'להמשיך ללא מדידה',exact:true}).click();
+  let returnReady=returnVisit.waitForResponse(r=>r.url().endsWith('/api/usage/preferences')&&r.status()===200);await returnVisit.reload({waitUntil:'domcontentloaded'});await returnReady;await returnVisit.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await returnPanel.isVisible(),false);
+  assert.equal(offRequests,0,'Offering to re-enable never sends usage data');await returnVisit.close();
+  await page.clock.install();await page.clock.fastForward(31*60000);await page.keyboard.press('Tab');await panel.getByRole('heading',{name:'המדידה כבויה — להפעיל מחדש?',exact:true}).waitFor();await panel.getByRole('button',{name:'להמשיך ללא מדידה',exact:true}).click();
   const payload={identity:f.member,events:[{id:randomUUID(),sessionId:randomUUID(),kind:'PAGE_VIEW',path:'/privacy',occurredAt:new Date().toISOString()}]};
   assert.equal((await member.request.post(base+'/api/usage/events',{headers:{Origin:base},data:payload})).status(),204);
   assert.equal((await member.request.get(base+'/api/usage/preferences')).headers()['cache-control'],'private, no-store');
@@ -42,11 +54,13 @@ async function main(){
   await dashboard.goto(base+'/admin/usage?user='+f.member,{waitUntil:'domcontentloaded',timeout:120000});
   const dashPanel=dashboard.getByRole('region',{name:'העדפות מדידת שימוש'});if(await dashPanel.isVisible())await dashPanel.getByRole('button',{name:'סגירה',exact:true}).click();
   await dashboard.getByRole('heading',{name:'רצף הפעולות של המשתמש',exact:true}).waitFor();assert((await dashboard.locator('main').innerText()).includes(f.emails[1]));assert(!(await dashboard.locator('main').innerText()).includes(f.emails[2]));
-  for(const width of[1440,375]){await dashboard.setViewportSize({width,height:1000});assert.equal(await dashboard.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await dashboard.screenshot({path:`docs/usage-analytics-20261214/dashboard-${width}.png`,fullPage:true});}
+  for(const width of[1440,375]){await dashboard.setViewportSize({width,height:1000});assert.equal(await dashboard.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await dashboard.screenshot({path:`docs/usage-year-20261214/dashboard-${width}.png`,fullPage:true});}
+  await dashboard.getByRole('link',{name:'12 החודשים האחרונים',exact:true}).click();await dashboard.getByRole('heading',{name:'פעילות לפי חודש',exact:true}).waitFor();
+  const from=await dashboard.getByLabel('מתאריך',{exact:true}).inputValue(),to=await dashboard.getByLabel('עד תאריך',{exact:true}).inputValue();assert(new Date(to).getTime()-new Date(from).getTime()>=365*86400000);
   await dashboard.goto(base+'/admin/usage?q='+encodeURIComponent(f.emails[1]),{waitUntil:'domcontentloaded',timeout:120000});assert((await dashboard.locator('main').innerText()).includes(f.emails[1]));
   assert.deepEqual(errors,[]);
-  const report={passed:true,productionWrites:0,realEmailsSent:0,widths:[1440,375],checks:['real route changes and clicks collected under authenticated identity','typed content absent from browser payloads','opt-out enforced server-side and across devices; re-enable works','DNT, origin checks, strict schema and stale identity enforced','anonymous and non-admin access denied','individual activity and user search visible only to administrator','desktop/mobile layout without page overflow or browser errors']};
-  writeFileSync('docs/usage-analytics-20261214/browser.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
+  const report={passed:true,productionWrites:0,realEmailsSent:0,widths:[1440,375],checks:['real route changes and clicks collected under authenticated identity','typed content absent from browser payloads','opt-out enforced server-side and across devices; re-enable works','re-enable offer once on a fresh visit and after idle expiry, never on same-visit reload or navigation','offer does not send usage events or enable measurement automatically','12-calendar-month dashboard range with monthly charts and matching notice','DNT, origin checks, strict schema and stale identity enforced','anonymous and non-admin access denied','individual activity and user search visible only to administrator','desktop/mobile layout without page overflow or browser errors']};
+  writeFileSync('docs/usage-year-20261214/browser.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
  }finally{await browser.close();}
 }
-main().catch(e=>{console.error(e.message);process.exitCode=1});
+main().catch(e=>{console.error(e.stack);process.exitCode=1});

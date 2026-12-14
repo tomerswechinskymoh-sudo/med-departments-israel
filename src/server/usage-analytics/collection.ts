@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { normalizeUsagePath, normalizeUsageTarget, usageBatchSchema, USAGE_RETENTION_DAYS } from '@/lib/usage-analytics';
+import { normalizeUsagePath, normalizeUsageTarget, usageBatchSchema, usageRetentionCutoff } from '@/lib/usage-analytics';
 export async function recordUsageBatch(identity: string | null, payload: unknown) {
   const batch = usageBatchSchema.parse(payload);
   if (batch.identity !== (identity ?? 'guest')) return { staleIdentity: true, count: 0 };
@@ -30,7 +30,7 @@ export async function pruneUsageEvents(now = new Date()) {
   `);
   if (!claim.length) return 0;
   try {
-    return (await prisma.usageEvent.deleteMany({ where: { receivedAt: { lt: new Date(now.getTime()-USAGE_RETENTION_DAYS*24*60*60_000) } } })).count;
+    return (await prisma.usageEvent.deleteMany({ where: { receivedAt: { lt: usageRetentionCutoff(now) } } })).count;
   } catch (error) {
     await prisma.usageMaintenance.updateMany({ where: { id: 'global', lastPrunedAt: now }, data: { lastPrunedAt: new Date(0) } });
     throw error;

@@ -4,6 +4,7 @@ import {randomUUID}from'node:crypto';
 import {prisma}from'../../src/lib/prisma';
 import {recordUsageBatch,pruneUsageEvents}from'../../src/server/usage-analytics/collection';
 import {getUsageDashboard}from'../../src/server/usage-analytics/dashboard';
+import {usageRetentionCutoff}from'../../src/lib/usage-analytics';
 assert.equal(new URL(process.env.DATABASE_URL!).hostname,'ep-young-fog-am9ci734.c-5.us-east-1.aws.neon.tech');
 const f=JSON.parse(readFileSync('/private/tmp/hitmachut-usage-fixture.json','utf8'));
 const checks:string[]=[];
@@ -30,11 +31,13 @@ async function main(){
   assert((await getUsageDashboard(f.admin,{q:'DOES-NOT-EXIST'})).userCount===0);
   checks.push('administrator-only dashboard, date aggregation, search, account drilldown, guests and optional admin activity');
   await recordUsageBatch(f.member,{identity:f.member,events:[{...event('/faq'),occurredAt:'2000-01-01T00:00:00.000Z'}]});
-  const expired=randomUUID();await prisma.usageEvent.create({data:{id:expired,sessionId:randomUUID(),userId:f.member,kind:'PAGE_VIEW',path:'/',occurredAt:new Date(Date.now()-91*86400000),receivedAt:new Date(Date.now()-91*86400000)}});
-  dashboard=await getUsageDashboard(f.admin,{user:f.member,days:'90'});assert.equal(dashboard.eventCount,3);assert(!dashboard.timeline.some(row=>row.id===expired));
+  const retained=randomUUID(),expired=randomUUID(),oldDate=new Date(usageRetentionCutoff().getTime()-86400000),retainedDate=new Date(Date.now()-200*86400000);
+  await prisma.usageEvent.createMany({data:[{id:retained,sessionId:randomUUID(),userId:f.member,kind:'PAGE_VIEW',path:'/',occurredAt:retainedDate,receivedAt:retainedDate},{id:expired,sessionId:randomUUID(),userId:f.member,kind:'PAGE_VIEW',path:'/',occurredAt:oldDate,receivedAt:oldDate}]});
+  dashboard=await getUsageDashboard(f.admin,{user:f.member,months:'12'});assert.equal(dashboard.eventCount,4);assert(!dashboard.timeline.some(row=>row.id===expired));assert(dashboard.timeline.some(row=>row.id===retained));assert(dashboard.monthly);
   await prisma.usageMaintenance.upsert({where:{id:'global'},create:{id:'global',lastPrunedAt:new Date(0)},update:{lastPrunedAt:new Date(0)}});
   const pruned=await Promise.all([pruneUsageEvents(),pruneUsageEvents()]);assert.equal(pruned.reduce((a,b)=>a+b,0),1);assert.equal(await prisma.usageEvent.count({where:{id:expired}}),0);
-  checks.push('client clock skew clamped; 90-day visibility and cleanup; concurrent cleanup claimed once');
+  assert.equal(await prisma.usageEvent.count({where:{id:retained}}),1);
+  checks.push('client clock skew clamped; 12-month visibility and cleanup retain 200-day records; concurrent cleanup claimed once');
   for(let i=0;i<3;i++)await recordUsageBatch(f.member,{identity:f.member,events:Array.from({length:20},()=>event('/about'))});
   dashboard=await getUsageDashboard(f.admin,{user:f.member});assert.equal(dashboard.eventCount,63);assert.equal(dashboard.timeline.length,50);
   assert.equal((await getUsageDashboard(f.admin,{user:f.member,eventPage:'2'})).timeline.length,13);
@@ -44,6 +47,6 @@ async function main(){
   await prisma.usagePreference.create({data:{userId:doomed.id,enabled:false}});const doomedEvent=event();await recordUsageBatch(doomed.id,{identity:doomed.id,events:[doomedEvent]});
   await prisma.user.delete({where:{id:doomed.id}});assert.equal(await prisma.usageEvent.count({where:{id:doomedEvent.id}}),0);assert.equal(await prisma.usagePreference.count({where:{userId:doomed.id}}),0);
   checks.push('account deletion cascades to detailed usage and preference records');
-  const report={passed:true,isolatedBranch:true,productionWrites:0,realEmailsSent:0,checks};writeFileSync('docs/usage-analytics-20261214/integration.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
+  const report={passed:true,isolatedBranch:true,productionWrites:0,realEmailsSent:0,checks};writeFileSync('docs/usage-year-20261214/integration.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }
 main().catch(e=>{console.error(e.code??e.name,e.message?.split('\n').slice(-5).join('\n'));process.exitCode=1}).finally(()=>prisma.$disconnect());

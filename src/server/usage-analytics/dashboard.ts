@@ -1,16 +1,26 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { USAGE_RETENTION_DAYS } from '@/lib/usage-analytics';
-export type UsageSearch = { days?:string; from?:string; to?:string; q?:string; user?:string; page?:string; eventPage?:string; admins?:string };
-const dateKey = (d:Date) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+import { usageRetentionCutoff } from '@/lib/usage-analytics';
+export type UsageSearch = { days?:string; months?:string; from?:string; to?:string; q?:string; user?:string; page?:string; eventPage?:string; admins?:string };
+const dateKey = (d:Date) => {
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+  return ['year','month','day'].map(key=>parts.find(part=>part.type===key)!.value).join('-');
+};
 const validDate = (s?:string) => Boolean(s && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(new Date(s+'T00:00:00Z').getTime()) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s);
 export function usageDateRange(search:UsageSearch, now=new Date()) {
-  const today=dateKey(now), earliest=dateKey(new Date(now.getTime()-(USAGE_RETENTION_DAYS-1)*86400000));
+  const today=dateKey(now), earliest=dateKey(usageRetentionCutoff(now));
   const days=[7,30,90].includes(Number(search.days))?Number(search.days):30;
   const to=validDate(search.to)?[search.to!,today].sort()[0]:today;
-  const from=validDate(search.from)?search.from!:dateKey(new Date(new Date(to+'T12:00:00Z').getTime()-(days-1)*86400000));
+  const from=validDate(search.from)?search.from!:search.months==='12'?earliest:dateKey(new Date(new Date(to+'T12:00:00Z').getTime()-(days-1)*86400000));
   const end=[to,earliest].sort()[1], start=[from,earliest].sort()[1];
   return {from:start>end?end:start,to:end,today,earliest};
+}
+export function usageChartData(rows:{day:string;views:number;clicks:number}[],from:string,to:string) {
+  const monthly=new Date(to+'T00:00:00Z').getTime()-new Date(from+'T00:00:00Z').getTime()>93*86400000;
+  if(!monthly)return {monthly,rows};
+  const groups=new Map<string,{day:string;views:number;clicks:number}>();
+  for(const row of rows){const day=row.day.slice(0,7),total=groups.get(day)??{day,views:0,clicks:0};total.views+=row.views;total.clicks+=row.clicks;groups.set(day,total);}
+  return {monthly,rows:[...groups.values()]};
 }
 export async function getUsageDashboard(adminId:string, search:UsageSearch) {
   const actor=await prisma.user.findUnique({where:{id:adminId},select:{roleKey:true,verificationStatus:true}});
@@ -21,7 +31,7 @@ export async function getUsageDashboard(adminId:string, search:UsageSearch) {
   const base=Prisma.sql`FROM "UsageEvent" e LEFT JOIN "User" u ON u.id=e.user_id WHERE
     e.occurred_at >= ((${dates.from}::date AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'UTC')
     AND e.occurred_at < (((${dates.to}::date+INTERVAL '1 day') AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'UTC')
-    AND e.received_at >= ${new Date(Date.now()-USAGE_RETENTION_DAYS*86400000)}
+    AND e.received_at >= ${usageRetentionCutoff()}
     ${includeAdmins?Prisma.empty:Prisma.sql`AND (e.user_id IS NULL OR u.role_key <> 'ADMIN')`}
     ${selected?Prisma.sql`AND e.user_id=${selected}`:Prisma.empty}`;
   const userSearch=q?Prisma.sql`AND (u.full_name ILIKE ${'%'+q+'%'} OR u.email ILIKE ${'%'+q+'%'})`:Prisma.empty;
@@ -36,9 +46,10 @@ export async function getUsageDashboard(adminId:string, search:UsageSearch) {
     prisma.$queryRaw<{count:bigint}[]>(Prisma.sql`SELECT COUNT(*) AS count ${base}`),
     selected?prisma.user.findUnique({where:{id:selected},select:{id:true,fullName:true,email:true,roleKey:true}}):Promise.resolve(null),
   ]);
-  return {dates,q,selected,page,eventPage,includeAdmins,selectedUser,
+  const chart=usageChartData(daily.map(r=>({...r,views:Number(r.views),clicks:Number(r.clicks)})),dates.from,dates.to);
+  return {dates,q,selected,page,eventPage,includeAdmins,selectedUser,monthly:chart.monthly,
     totals:Object.fromEntries(Object.entries(totals[0]).map(([k,v])=>[k,Number(v)])) as Record<'views'|'clicks'|'users'|'visits'|'guests',number>,
-    daily:daily.map(r=>({...r,views:Number(r.views),clicks:Number(r.clicks)})),pages:pages.map(r=>({...r,count:Number(r.count)})),clicks:clicks.map(r=>({...r,count:Number(r.count)})),
+    daily:chart.rows,pages:pages.map(r=>({...r,count:Number(r.count)})),clicks:clicks.map(r=>({...r,count:Number(r.count)})),
     users:users.map(r=>({...r,views:Number(r.views),clicks:Number(r.clicks)})),userCount:Number(userCounts[0].count),timeline,eventCount:Number(timelineCounts[0].count),
   };
 }

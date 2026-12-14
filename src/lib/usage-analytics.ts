@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { usageRoutes } from './usage-routes';
-export const USAGE_RETENTION_DAYS = 90;
+export const USAGE_RETENTION_MONTHS = 12;
+export function usageRetentionCutoff(now = new Date()) {
+  const cutoff = new Date(now), month = cutoff.getUTCMonth();
+  cutoff.setUTCMonth(month-USAGE_RETENTION_MONTHS);
+  if (cutoff.getUTCMonth() !== month) cutoff.setUTCDate(0);
+  return cutoff;
+}
 export const USAGE_PREFERENCE_COOKIE = 'hitmachut_usage_preference';
 export const usageActions = {
   link: 'פתיחת קישור', button: 'לחיצה על כפתור', submit: 'שליחת טופס', expand: 'פתיחה או סגירה של מקטע',
