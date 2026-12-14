@@ -59,7 +59,7 @@ export function FavoriteToggleButton({
 
   if (variant === "icon") {
     return (
-      <button
+      <button data-usage-action="favorite"
         type="button"
         onClick={toggleFavorite}
         disabled={isPending}
@@ -100,7 +100,7 @@ export function FavoriteToggleButton({
   }
 
   return (
-    <button
+    <button data-usage-action="favorite"
       type="button"
       onClick={toggleFavorite}
       disabled={isPending}
@@ -132,7 +132,7 @@ export function LoginRequiredBookmarkButton({
 
   return (
     <div className="relative">
-      <button
+      <button data-usage-action="favorite"
         type="button"
         onClick={() => setMessage("שמירה אפשרית רק למשתמשים רשומים")}
         aria-label="שמירת מחלקה להשוואה"

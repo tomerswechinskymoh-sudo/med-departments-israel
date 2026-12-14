@@ -31,6 +31,7 @@ export default async function UserDirectory({ searchParams }: { searchParams: Pr
       return <Card key={user.id} data-user-id={user.id}>
         <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-xl font-bold">{user.fullName}</h2><p className="break-all text-sm text-slate-600">{user.email}</p></div><div className="flex flex-wrap gap-2"><Badge>{userRoleLabel(user.roleKey)}</Badge><Badge tone={user.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>{user.verificationStatus === 'VERIFIED' ? 'מאומת' : user.verificationStatus === 'REJECTED' ? 'נדחה' : user.emailVerified ? 'ממתין לאישור' : 'ממתין לאימות מייל'}</Badge></div></div>
         {user.roleKey !== 'REPRESENTATIVE' && <UserRoleForm userId={user.id} currentRole={user.roleKey} />}
+        <a href={`/admin/usage?user=${encodeURIComponent(user.id)}${user.roleKey==='ADMIN'?'&admins=1':''}`} className="mt-3 inline-flex min-h-11 items-center text-brand-800 underline">צפייה בנתוני השימוש של המשתמש</a>
         <details className="mt-5 border-t border-brand-100 pt-4"><summary className="cursor-pointer font-bold text-brand-800">הרשאות עריכת מחלקה · {user.departmentEditorGrants.length} פעילות</summary><DepartmentGrantForm userId={user.id} departments={departments} suggestedDepartmentId={metadata?.onboarding?.departmentId} grants={user.departmentEditorGrants.map(g => ({ departmentId: g.departmentId, label: `${g.department.institution.name} · ${g.department.name}` }))} /></details>
       </Card>;
     })}

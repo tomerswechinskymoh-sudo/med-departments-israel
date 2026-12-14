@@ -217,14 +217,14 @@ export function DepartmentCompareProvider({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <button data-usage-action="compare"
                 type="button"
                 onClick={value.clear}
                 className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
               >
                 ניקוי
               </button>
-              <button
+              <button data-usage-action="compare"
                 type="button"
                 onClick={openComparison}
                 className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-brand-800"
@@ -270,7 +270,7 @@ export function CompareSelectableShell({
   return (
     <div className="compare-selectable">
       <div className="compare-selectable-action">
-        <button
+        <button data-usage-action="compare"
           type="button"
           onClick={(event) => {
             event.preventDefault();
@@ -354,14 +354,14 @@ export function DepartmentCompareProfileButton({
   return (
     <div className="rounded-lg border border-slate-100 bg-white px-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <button data-usage-action="compare"
           type="button"
           onClick={addToComparison}
           className="rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-xs font-black text-brand-900 transition hover:bg-brand-100"
         >
           {isSelected ? "נוסף להשוואה" : "הוספה להשוואה"}
         </button>
-        <button
+        <button data-usage-action="compare"
           type="button"
           onClick={openComparison}
           className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-black text-white transition hover:bg-brand-800"

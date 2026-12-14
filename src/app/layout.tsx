@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { UsageTracking } from '@/components/usage/usage-tracking';
 import "./globals.css";
 
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -61,6 +62,7 @@ export default function RootLayout({
 
           {children}
           <SiteFooter />
+          <Suspense fallback={null}><UsageTracking /></Suspense>
         </div>
       </body>
     </html>

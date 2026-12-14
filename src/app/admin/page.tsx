@@ -208,6 +208,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <SourceVisibilityControls initial={sourceVisibility} />
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/admin/survey-reviews" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"><span>ניהול תגובות סקר הסטאז׳</span><span aria-hidden="true">←</span></Link>
+        <Link href="/admin/usage" className="inline-flex min-h-12 items-center rounded-lg border border-brand-200 px-5 py-3 text-sm font-bold">נתוני שימוש ופעולות משתמשים</Link>
         <Link href="/admin/department-corrections" className="inline-flex min-h-12 items-center rounded-lg border border-brand-200 px-5 py-3 text-sm font-bold">תיקוני מחלקות ועדכוני קבצים</Link>
         <a href="/admin/users" className="inline-flex min-h-12 items-center rounded-lg bg-brand-800 px-5 py-3 text-sm font-bold text-white">חיפוש משתמשים וניהול הרשאות</a>
         <Link href="/admin/placements" className="inline-flex min-h-11 items-center px-3 text-sm text-brand-800 underline underline-offset-4">בקרת פיילוט סבבים ואלקטיבים</Link>

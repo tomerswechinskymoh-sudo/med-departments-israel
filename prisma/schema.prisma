@@ -345,6 +345,8 @@ model Role {
 }
 
 model User {
+  usageEvents UsageEvent[]
+  usagePreference UsagePreference?
   departmentEditorGrants DepartmentEditorGrant[]
   id                                         String                               @id @default(cuid())
   email                                      String                               @unique
@@ -443,6 +445,35 @@ model User {
   @@index([isApprovedPublisher])
   @@index([verificationStatus])
   @@index([roleStatus])
+}
+
+model UsageEvent {
+  id String @id @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  userId String? @map("user_id")
+  kind String @db.VarChar(12)
+  path String @db.VarChar(400)
+  target String? @db.VarChar(400)
+  action String? @db.VarChar(40)
+  element String? @db.VarChar(20)
+  occurredAt DateTime @map("occurred_at")
+  receivedAt DateTime @default(now()) @map("received_at")
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, occurredAt])
+  @@index([occurredAt])
+  @@index([receivedAt])
+}
+
+model UsagePreference {
+  userId String @id @map("user_id")
+  enabled Boolean
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UsageMaintenance {
+  id String @id
+  lastPrunedAt DateTime @map("last_pruned_at")
 }
 
 model Institution {

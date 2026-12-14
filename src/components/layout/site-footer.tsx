@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UsagePreferencesButton } from '@/components/usage/preferences-button';
 import { SiteBrand } from "./site-brand";
 import { ApprovedBrand } from "./approved-brand";
 
@@ -17,6 +18,7 @@ export function SiteFooter() {
             {[["/about", "אודות"], ["/contact", "יצירת קשר"], ["/faq", "שאלות נפוצות"], ["/sitemap", "מפת אתר"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
           </nav>
           <nav aria-label="מדיניות ושימוש באתר">
+            <UsagePreferencesButton />
             {[["/terms", "תנאי שימוש"], ["/privacy", "פרטיות"], ["/cookies", "עוגיות"], ["/accessibility", "נגישות"], ["/report-abuse", "דיווח על פגיעה"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
 
           </nav>
