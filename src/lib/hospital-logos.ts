@@ -138,7 +138,7 @@ export const HOSPITAL_LOGO_DEFINITIONS: HospitalLogoDefinition[] = [
     slugAliases: ["mayanei-hayeshua", "maayanei-hayeshua"]
   },
   {
-    filename: "בילינסון רבין.jpg",
+    filename: "rabin-beilinson.jpg",
     aliases: ["בילינסון", "בלינסון", "beilinson", "beylinson"],
     slugAliases: ["beilinson", "rabin-beilinson"]
   },

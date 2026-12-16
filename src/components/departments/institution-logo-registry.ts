@@ -774,7 +774,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "rabin-beilinson",
     "name": "מרכז רפואי רבין - בילינסון",
     "type": "HOSPITAL",
-    "filename": "בילינסון רבין.jpg",
+    "filename": "rabin-beilinson.jpg",
     "slugAliases": [
       "rabin-beilinson",
       "beilinson",
@@ -794,7 +794,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "ביה\"ח בילינסון מרכז רפואי רבין",
       "בית חולים בילינסון"
     ],
-    "note": "Artwork explicitly names Beilinson. Not used for the combined Rabin medical center, Hasharon, Geha or Schneider."
+    "note": "Beilinson campus artwork supplied by the site administrator."
   },
   {
     "key": "rabin-hasharon",

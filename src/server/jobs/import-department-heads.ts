@@ -1,3 +1,4 @@
+import { isUnassignedRabinRadiology } from "@/lib/effective-hospital";
 import fs from "fs/promises";
 import path from "path";
 import { execFileSync } from "child_process";
@@ -274,6 +275,10 @@ async function main() {
 
     const normalizedSpecialtyName =
       getSpecialtyByName(specialtyName)?.name ?? specialtyName;
+    if (isUnassignedRabinRadiology(institutionName, normalizedSpecialtyName, subDepartmentName)) {
+      skippedRows += 1;
+      continue;
+    }
     const institutionType = normalizeInstitutionType(institutionName);
 
     if (institutionType === InstitutionType.HMO && normalizedSpecialtyName !== "רפואת משפחה") {

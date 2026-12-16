@@ -1,3 +1,4 @@
+import { isUnassignedRabinRadiology } from "@/lib/effective-hospital";
 import {
   ContentStatus,
   InstitutionType,
@@ -239,6 +240,8 @@ export async function seedDatabase(prisma: PrismaClient, context: SeedContext = 
     if (!institution || !specialty) {
       throw new Error(`Missing catalog reference for ${blueprint.institutionSlug}:${blueprint.specialtySlug}`);
     }
+
+    if (isUnassignedRabinRadiology(institution.name, specialty.name, blueprint.departmentName)) continue;
 
     await ensureDepartmentPage(prisma, {
       institutionId: institution.id,

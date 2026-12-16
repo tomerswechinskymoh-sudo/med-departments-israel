@@ -1247,7 +1247,7 @@ export async function getHomePageData() {
 }
 
 const getPublicDepartmentOptions = publicDataCache(
-    "getDepartmentOptions-lev-hasharon-v1-radiology-campuses-20261216",
+    "getDepartmentOptions-lev-hasharon-v1-radiology-merge-20261216",
     async () => {
       if (isNextProductionBuildPhase()) return [];
 
@@ -1272,7 +1272,7 @@ export async function getDepartmentOptions() {
 }
 
 const getCachedSignupDepartmentOptions = publicDataCache(
-  "getSignupDepartmentOptions-v1-radiology-campuses-20261216",
+  "getSignupDepartmentOptions-v1-radiology-merge-20261216",
   async () => {
     if (isNextProductionBuildPhase()) return [];
 
@@ -1332,7 +1332,7 @@ function toDirectoryFilterDepartment(
 }
 
 const getDirectoryFiltersCached = publicDataCache(
-    "getDirectoryFilters-lev-hasharon-v1-radiology-campuses-20261216",
+    "getDirectoryFilters-lev-hasharon-v1-radiology-merge-20261216",
     async () => {
       if (isNextProductionBuildPhase()) {
         return {
@@ -1941,7 +1941,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-contributions-20261209-v2-radiology-campuses-20261216",
+    "getPublicDirectoryData-contributions-20261209-v2-radiology-merge-20261216",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2667,7 +2667,7 @@ async function getPublicDepartmentPageData(
 }
 
 const getPublicDepartmentPageDataCached = publicDataCache(
-    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-radiology-campuses-20261216",
+    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-radiology-merge-20261216",
     getPublicDepartmentPageData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -3097,7 +3097,7 @@ async function getPublicDepartmentComparisonData(input: {
 }
 
 const getDepartmentComparisonDataCached = publicDataCache(
-    "getDepartmentComparisonData-lev-hasharon-v1-radiology-campuses-20261216",
+    "getDepartmentComparisonData-lev-hasharon-v1-radiology-merge-20261216",
     getPublicDepartmentComparisonData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,

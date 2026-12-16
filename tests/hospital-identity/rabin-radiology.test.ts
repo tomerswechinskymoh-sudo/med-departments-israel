@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getEffectiveHospitalAssignmentForDepartment,
+  isUnassignedRabinRadiology,
   RABIN_BEILINSON,
   RABIN_HASHARON,
   RABIN_MEDICAL_CENTER,
@@ -30,4 +31,15 @@ test('a center-wide radiology row and other specialties retain their assigned sc
   assert.equal(getEffectiveHospitalAssignmentForDepartment({
     ...department, institution: { name: RABIN_BEILINSON }, specialty: { name: 'קרדיולוגיה' },
   }).effectiveHospitalName, RABIN_MEDICAL_CENTER);
+});
+
+test('only unattributed Rabin radiology rows are skipped when importing departments', () => {
+  for (const sub of ['', specialty.name, 'רבין', name]) {
+    assert.equal(isUnassignedRabinRadiology(RABIN_MEDICAL_CENTER, specialty.name, sub), true);
+  }
+  for (const [hospital, sub] of [[RABIN_BEILINSON, 'רבין'], [RABIN_HASHARON, 'רבין'],
+    [RABIN_MEDICAL_CENTER, 'בילינסון'], [RABIN_MEDICAL_CENTER, 'השרון'], ['לב השרון', '']]) {
+    assert.equal(isUnassignedRabinRadiology(hospital, specialty.name, sub), false);
+  }
+  assert.equal(isUnassignedRabinRadiology(RABIN_MEDICAL_CENTER, 'קרדיולוגיה', ''), false);
 });

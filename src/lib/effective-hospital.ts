@@ -89,6 +89,19 @@ function containsHasharon(value: string | null | undefined) {
   return !isLevHasharon(value) && compactHebrewText(value).includes("השרון");
 }
 
+// The directory lists diagnostic radiology by campus. Unattributed center-wide
+// rows have no separate program and cannot supply either campus's statistics.
+export function isUnassignedRabinRadiology(
+  institutionName: string,
+  specialtyName: string,
+  subDepartment?: string | null
+) {
+  if (canonicalRabinHospitalName(institutionName) !== RABIN_MEDICAL_CENTER) return false;
+  if (!["רדיולוגיה אבחנתית", "רדיולוגיה (דימות)"].includes(specialtyName)) return false;
+  const sub = normalizeDepartmentNameSubDepartment(cleanHebrewText(subDepartment), specialtyName);
+  return !sub || canonicalRabinHospitalName(sub) === RABIN_MEDICAL_CENTER || sub === specialtyName;
+}
+
 // Both campus radiology rows carry the parent center in the subdepartment column.
 // Their hospital column identifies the campus that owns the program.
 export function rabinRadiologyCampus(

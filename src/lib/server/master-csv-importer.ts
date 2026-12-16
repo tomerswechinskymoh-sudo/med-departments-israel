@@ -3,6 +3,7 @@ import { lockDepartment } from "@/server/department-editors/corrections";
 import { PERMANENT_DEPARTMENT_IDS, permanentDepartmentForCsv, isPermanentDepartment } from '@/lib/permanent-departments';
 import { editableMetricDefinitions, editorMetricValue } from "@/lib/department-editor-fields";
 import type { CorrectionValues } from "@/lib/department-correction-fields";
+import { isUnassignedRabinRadiology } from "@/lib/effective-hospital";
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -1436,11 +1437,8 @@ async function importDepartmentCsv(
     const rowKey = institutionName && specialtyName
       ? stableKey([institutionName, specialtyName, subDepartment || specialtyName])
       : null;
-    if (rowKey) {
-      importedStableKeys.add(rowKey);
-    }
-
-    if (!institutionName || !specialtyName) {
+    const unassignedRadiology = isUnassignedRabinRadiology(institutionName, specialtyName, subDepartment);
+    if (!institutionName || !specialtyName || unassignedRadiology) {
       await logRow(db, {
         batchId: batch.id,
         sourceFile: filePath,
@@ -1448,11 +1446,14 @@ async function importDepartmentCsv(
         row,
         stableKey: rowKey,
         status: "skipped",
-        warnings: ["שורה ללא שם מוסד או תחום התמחות"],
+        warnings: [unassignedRadiology
+          ? "רדיולוגיה ברבין מופיעה לפי קמפוס. שורה ללא שיוך לבילינסון או להשרון דולגה."
+          : "שורה ללא שם מוסד או תחום התמחות"],
         errors
       });
       continue;
     }
+    if (rowKey) importedStableKeys.add(rowKey);
 
     try {
       await db.$transaction(async (tx) => {

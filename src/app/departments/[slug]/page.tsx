@@ -17,7 +17,7 @@ import { ProfileSectionNav } from "@/components/departments/profile-section-nav"
 import { ProductIcon, type ProductIconName } from "@/components/ui/product-icon";
 import { MetricChart } from "@/components/departments/metric-chart";
 import { DepartmentIndexPanel } from "@/components/career-fit/department-index-panel";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { DepartmentPageActions } from "@/components/departments/department-page-actions";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/contact";
@@ -1343,6 +1343,11 @@ export default async function DepartmentDetailsPage({
       : Array.isArray(requestedDepartmentId)
         ? (requestedDepartmentId[0] ?? null)
         : null;
+  const retiredSlug = "מרכז-רפואי-רבין-diagnostic-radiology-רדיולוגיה-אבחנתית";
+  if (departmentId === "cmpnietv40a7w11de1qz04shu" || (!departmentId && decodeURIComponent(slug) === retiredSlug)) {
+    const campusSlug = "ביהח-בילינסון-מרכז-רפואי-רבין-diagnostic-radiology-רדיולוגיה-אבחנתית-רבין";
+    permanentRedirect(`/departments/${encodeURIComponent(campusSlug)}`);
+  }
   const [department, dataExplanations] = await Promise.all([
     getDepartmentPageData(slug, session?.userId, departmentId),
     getDataExplanations(),
