@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
+import { rabinRadiologyCampus } from "./effective-hospital";
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
@@ -81,7 +82,7 @@ function normalizeSubDepartmentIdentifier(value: string) {
   return /^[א-ת]$/.test(normalized) ? `${normalized}׳` : normalized;
 }
 
-export function formatDepartmentDisplayName(departmentName: string, specialtyName: string) {
+export function formatDepartmentDisplayName(departmentName: string, specialtyName: string, institutionName?: string) {
   const normalizedDepartment = normalizeHebrewDepartmentText(departmentName);
   const normalizedSpecialty = normalizeHebrewDepartmentText(specialtyName);
 
@@ -93,6 +94,8 @@ export function formatDepartmentDisplayName(departmentName: string, specialtyNam
     const suffix = normalizeSubDepartmentIdentifier(
       normalizedDepartment.slice(normalizedSpecialty.length).trim()
     );
+    const campus = rabinRadiologyCampus(institutionName, normalizedSpecialty, suffix);
+    if (campus) return `${specialtyName} – ${campus}`;
     return suffix ? `${specialtyName} ${suffix}` : specialtyName;
   }
 

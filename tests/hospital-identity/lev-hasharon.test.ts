@@ -42,9 +42,9 @@ test('intern survey mapping distinguishes both hospitals with the same specialty
   assert.equal(suggestMapping(candidate,departments).suggestedDepartmentId,id);
  }
 });
-test('branding uses a neutral Lev Hasharon mark and retains the Rabin logo',()=>{
+test('Lev Hasharon and the Rabin Hasharon campus have distinct hospital logos',()=>{
  const key=getEffectiveInstitutionBrandingKey(institutions[0],LEV_HASHARON);
- assert.equal(key,'lev-hasharon');assert.equal(getHospitalLogo({...institutions[0],brandingKey:key}),null);
+ assert.equal(key,'lev-hasharon');assert.equal(getHospitalLogo({...institutions[0],brandingKey:key}),'/logos/hospitals/lev-hasharon.png');
  assert(getHospitalLogo({slug:'rabin-hasharon'})?.includes(encodeURIComponent('השרון רבין')));
 });
 test('research enrichment never borrows Rabin aliases for Lev Hasharon',async()=>{

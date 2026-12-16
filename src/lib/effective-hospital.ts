@@ -89,6 +89,21 @@ function containsHasharon(value: string | null | undefined) {
   return !isLevHasharon(value) && compactHebrewText(value).includes("השרון");
 }
 
+// Both campus radiology rows carry the parent center in the subdepartment column.
+// Their hospital column identifies the campus that owns the program.
+export function rabinRadiologyCampus(
+  institutionName: string | null | undefined,
+  specialtyName: string | null | undefined,
+  subDepartment: string | null | undefined
+) {
+  if (subDepartment !== "רבין" ||
+      (specialtyName !== "רדיולוגיה אבחנתית" && specialtyName !== "רדיולוגיה (דימות)")) return null;
+  const hospital = canonicalRabinHospitalName(institutionName);
+  if (hospital === RABIN_BEILINSON) return "בילינסון";
+  if (hospital === RABIN_HASHARON) return "השרון";
+  return null;
+}
+
 export function resolveEffectiveHospitalName(
   originalHospitalName: string | null | undefined,
   subDepartmentValue?: string | null
@@ -184,7 +199,7 @@ function legacyRabinSubDepartmentOverride(department: DepartmentEffectiveHospita
 }
 
 export function getDepartmentEffectiveHospitalSubDepartment(department: DepartmentEffectiveHospitalInput) {
-  return (
+  const subDepartment = (
     department.subDepartment ??
     subDepartmentFromMetrics(department.metrics) ??
     legacyRabinSubDepartmentOverride(department) ??
@@ -192,6 +207,7 @@ export function getDepartmentEffectiveHospitalSubDepartment(department: Departme
       ? normalizeDepartmentNameSubDepartment(department.name, department.specialty.name)
       : null)
   );
+  return rabinRadiologyCampus(department.institution?.name, department.specialty?.name, cleanHebrewText(subDepartment)) ?? subDepartment;
 }
 
 export function getEffectiveHospitalNameForDepartment(department: DepartmentEffectiveHospitalInput) {

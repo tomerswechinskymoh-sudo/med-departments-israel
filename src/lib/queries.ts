@@ -1199,7 +1199,7 @@ export async function getHomePageData() {
     featuredDepartments: featuredDepartments.map(permanentDepartmentDisplay).map((department) => ({
       id: department.id,
       slug: canonicalDepartmentSlugForRecord(department),
-      name: formatDepartmentDisplayName(department.name, department.specialty.name),
+      name: formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name),
       institutionName: department.institution.name,
       city: department.institution.city,
       region: resolveInstitutionRegion(department.institution),
@@ -1222,7 +1222,7 @@ export async function getHomePageData() {
       ...review,
       department: {
         ...review.department,
-        name: formatDepartmentDisplayName(review.department.name, review.department.specialty.name),
+        name: formatDepartmentDisplayName(review.department.name, review.department.specialty.name, review.department.institution.name),
         slug: canonicalDepartmentSlugForRecord({
           slug: review.department.slug,
           name: review.department.name,
@@ -1247,7 +1247,7 @@ export async function getHomePageData() {
 }
 
 const getPublicDepartmentOptions = publicDataCache(
-    "getDepartmentOptions-lev-hasharon-v1-permanent-20261214",
+    "getDepartmentOptions-lev-hasharon-v1-radiology-campuses-20261216",
     async () => {
       if (isNextProductionBuildPhase()) return [];
 
@@ -1272,7 +1272,7 @@ export async function getDepartmentOptions() {
 }
 
 const getCachedSignupDepartmentOptions = publicDataCache(
-  "getSignupDepartmentOptions-v1-permanent-20261214",
+  "getSignupDepartmentOptions-v1-radiology-campuses-20261216",
   async () => {
     if (isNextProductionBuildPhase()) return [];
 
@@ -1302,7 +1302,7 @@ function toPublicDepartmentOption(department: Prisma.DepartmentGetPayload<{ sele
   return {
     id: department.id,
     slug: canonicalDepartmentSlugForRecord(department),
-    name: formatDepartmentDisplayName(department.name, department.specialty.name),
+    name: formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name),
     institution: {
       id: institution.id,
       name: institution.name,
@@ -1332,7 +1332,7 @@ function toDirectoryFilterDepartment(
 }
 
 const getDirectoryFiltersCached = publicDataCache(
-    "getDirectoryFilters-lev-hasharon-v1-permanent-20261214",
+    "getDirectoryFilters-lev-hasharon-v1-radiology-campuses-20261216",
     async () => {
       if (isNextProductionBuildPhase()) {
         return {
@@ -1617,7 +1617,7 @@ async function getPublicDirectoryData(
   const publicDepartments = departments.map(permanentDepartmentDisplay).filter(hasDisplayableResidentCount);
   const searchedDepartments = filters.search
     ? publicDepartments.filter((department) => {
-        const displayName = formatDepartmentDisplayName(department.name, department.specialty.name);
+        const displayName = formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name);
         const haystack = [
           department.name,
           displayName,
@@ -1734,7 +1734,7 @@ async function getPublicDirectoryData(
       experienceDepartmentIds: [department.id],
       experienceMedicalArrayIds: [] as string[],
       nativeRecommendation: recommendationSummary(department.reviews.map(review => review.overallRecommendation)),
-      name: formatDepartmentDisplayName(department.name, department.specialty.name),
+      name: formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name),
       institutionName: publicInstitution.name,
       institutionSlug: publicInstitution.slug,
       institutionCoverImageUrl: publicInstitution.coverImageUrl,
@@ -1941,7 +1941,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-contributions-20261209-v2-permanent-20261214",
+    "getPublicDirectoryData-contributions-20261209-v2-radiology-campuses-20261216",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2645,7 +2645,7 @@ async function getPublicDepartmentPageData(
       groupAsArray: isRequiredArrayProfile || department.specialty.groupAsArray
     },
     medicalArray: profileMedicalArray,
-    name: formatDepartmentDisplayName(department.name, department.specialty.name),
+    name: formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name),
     slug: canonicalDepartmentSlugForRecord(department),
     siblingDepartmentCount,
     isFavorite: false,
@@ -2667,7 +2667,7 @@ async function getPublicDepartmentPageData(
 }
 
 const getPublicDepartmentPageDataCached = publicDataCache(
-    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-permanent-20261214",
+    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-radiology-campuses-20261216",
     getPublicDepartmentPageData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -3076,7 +3076,7 @@ async function getPublicDepartmentComparisonData(input: {
       const specialtyName = requiredMedicalArraySpecialtyDisplayName(department.specialty.name);
       const name = isArray
         ? `מערך ${specialtyName}`
-        : formatDepartmentDisplayName(department.name, department.specialty.name);
+        : formatDepartmentDisplayName(department.name, department.specialty.name, department.institution.name);
 
       return {
         id: department.id,
@@ -3097,7 +3097,7 @@ async function getPublicDepartmentComparisonData(input: {
 }
 
 const getDepartmentComparisonDataCached = publicDataCache(
-    "getDepartmentComparisonData-lev-hasharon-v1-permanent-20261214",
+    "getDepartmentComparisonData-lev-hasharon-v1-radiology-campuses-20261216",
     getPublicDepartmentComparisonData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -3324,7 +3324,7 @@ export async function getFavoritesData(userId: string) {
   return favorites.map((favorite) => ({
     id: favorite.department.id,
     slug: canonicalDepartmentSlugForRecord(favorite.department),
-    name: formatDepartmentDisplayName(favorite.department.name, favorite.department.specialty.name),
+    name: formatDepartmentDisplayName(favorite.department.name, favorite.department.specialty.name, favorite.department.institution.name),
     institutionName: favorite.department.institution.name,
     city: favorite.department.institution.city,
     specialtyName: favorite.department.specialty.name,

@@ -1,7 +1,7 @@
-/** Reviewed institution identities and owner-supplied assets, 2026-10-21.
+/** Reviewed institution identities and local logo assets.
  * Aliases are exact keys, never substring/pattern matches. Names are used only
  * at the import/data boundary; components resolve a stable brandingKey/id/slug.
- * Provenance and selection: docs/final-design-review/asset-register.json.
+ * Source and selection notes accompany each record.
  */
 export type InstitutionLogoRecord = {
   key: string;
@@ -18,7 +18,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "abrabanel-mental-health",
     "name": "מרכז לבה\"נ אברבנאל",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "abrabanel-mental-health.png",
     "slugAliases": [
       "abrabanel-mental-health",
       "מרכז-לבהנ-אברבנאל"
@@ -26,13 +26,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ אברבנאל"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/he/p/attachment/005056BF4DAB1EDABCC1642371F2C123/המלצות מקצועיות"
   },
   {
     "key": "adi-negev-nahalat-eden",
     "name": "עדי נגב - נחלת עדן",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "adi-negev-nahalat-eden.png",
     "slugAliases": [
       "adi-negev-nahalat-eden",
       "עדי-נגב-נחלת-עדן"
@@ -40,13 +40,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "עדי נגב - נחלת עדן"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.btl.gov.il/benefits/Victims_of_Hostilities/eyva-centers/PublishingImages/logo-nahalat-eran.png"
   },
   {
     "key": "asia-community-health-services",
     "name": "אסיא ש.בריאות קהילתיים",
-    "type": "HOSPITAL",
-    "filename": null,
+    "type": "HMO",
+    "filename": "asia-community-health-services.png",
     "slugAliases": [
       "asia-community-health-services",
       "אסיא-ש-בריאות-קהילתיים"
@@ -54,7 +54,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "אסיא ש.בריאות קהילתיים"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.assiamd.co.il/wp-content/uploads/2020/07/logo-he-removebg-preview.png"
   },
   {
     "key": "assuta-ashdod",
@@ -98,7 +98,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "beer-sheva-mental-health",
     "name": "מרכז לבה\"נ באר שבע",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "beer-sheva-mental-health.png",
     "slugAliases": [
       "beer-sheva-mental-health",
       "מרכז-לבהנ-באר-שבע"
@@ -106,13 +106,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ באר שבע"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/ar/p/attachment/005056BF65EB1FD0B1A704488FF16156/פרוטוקול ועדה"
   },
   {
     "key": "beit-balev-rishon-lezion",
     "name": "בית בלב ראשון לציון",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "beit-balev-rishon-lezion.png",
     "slugAliases": [
       "beit-balev-rishon-lezion",
       "בית-בלב-ראשון-לציון"
@@ -120,13 +120,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "בית בלב ראשון לציון"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Beit Balev network logo used for the Rishon LeZion facility. Source: https://www.bbalev.co.il/wp-content/uploads/2019/05/logo.svg"
   },
   {
     "key": "beit-rivka-geriatric",
     "name": "מ.גריאטרי בית רבקה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "beit-rivka-geriatric.png",
     "slugAliases": [
       "beit-rivka-geriatric",
       "מ-גריאטרי-בית-רבקה"
@@ -134,7 +134,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי בית רבקה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/beit_rivka/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "bnai-zion",
@@ -179,7 +179,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "clalit",
     "name": "כללית",
     "type": "HMO",
-    "filename": null,
+    "filename": "clalit.png",
     "slugAliases": [
       "clalit",
       "כללית",
@@ -189,7 +189,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "כללית",
       "שירותי בריאות כללית"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.clalit.co.il/he/PublishingImages/SiteLogo/logo-clalit-newsite.svg"
   },
   {
     "key": "emek",
@@ -219,7 +219,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "fliman-geriatric",
     "name": "מ.גריאטרי פלימן",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "fliman-geriatric.png",
     "slugAliases": [
       "fliman-geriatric",
       "מ-גריאטרי-פלימן"
@@ -227,7 +227,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי פלימן"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/he/p/attachment/005056BFAF4C1FE1B7CA499D4ED812FE/מענה לשאלות הבהרה"
   },
   {
     "key": "forensic-medicine",
@@ -268,7 +268,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "geha",
     "name": "מרכז לבה\"נ גהה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "geha.png",
     "slugAliases": [
       "geha",
       "מרכז-לבהנ-גהה"
@@ -276,7 +276,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ גהה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/geha/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "hadassah",
@@ -342,7 +342,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "herzfeld-geriatric",
     "name": "מ.גריאטרי הרצפלד",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "herzfeld-geriatric.png",
     "slugAliases": [
       "herzfeld-geriatric",
       "מ-גריאטרי-הרצפלד"
@@ -350,13 +350,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי הרצפלד"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/harzfeld/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "herzog-medical-center",
     "name": "ביה\"ח הרצוג",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "herzog-medical-center.png",
     "slugAliases": [
       "herzog-medical-center",
       "ביהח-הרצוג"
@@ -364,7 +364,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "ביה\"ח הרצוג"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://herzoghospital.org.il/wp-content/uploads/2022/02/לוגוו-כחול.png"
   },
   {
     "key": "hillel-yaffe",
@@ -447,7 +447,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "jerusalem-mental-health-kfar-shaul-eitanim",
     "name": "מרכז לבה\"נ ירושלים (כפר שאול ואיתנים)",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "jerusalem-mental-health-kfar-shaul-eitanim.png",
     "slugAliases": [
       "jerusalem-mental-health-kfar-shaul-eitanim",
       "מרכז-לבהנ-ירושלים-כפר-שאול-ואיתנים"
@@ -455,7 +455,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ ירושלים (כפר שאול ואיתנים)"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://psjer.org.il/wp-content/uploads/2023/09/לוגו-המרכז-הירושלמי-לבריאות-הנפש.jpg"
   },
   {
     "key": "kaplan",
@@ -521,7 +521,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "lev-hasharon",
     "name": "מרכז לבה\"נ לב השרון",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "lev-hasharon.png",
     "slugAliases": [
       "lev-hasharon",
       "מרכז-לבהנ-לב-השרון"
@@ -531,13 +531,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "בית חולים לב השרון",
       "מרכז לבה\"נ לב השרון"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.lev-hasharon.co.il//wp-content/uploads/logo-new-1.png"
   },
   {
     "key": "loewenstein-rehabilitation",
     "name": "ביה\"ח לוינשטיין",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "loewenstein-rehabilitation.png",
     "slugAliases": [
       "loewenstein-rehabilitation",
       "ביהח-לוינשטיין"
@@ -545,13 +545,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "ביה\"ח לוינשטיין"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/loewenstein/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "maale-hacarmel",
     "name": "מרכז לבה\"נ מעלה הכרמל",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "maale-hacarmel.png",
     "slugAliases": [
       "maale-hacarmel",
       "מרכז-לבהנ-מעלה-הכרמל"
@@ -559,7 +559,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ מעלה הכרמל"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.tiratcarmel-med.org.il/_Pics/logo.png"
   },
   {
     "key": "maayanei-hayeshua",
@@ -588,7 +588,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "maccabi",
     "name": "מכבי",
     "type": "HMO",
-    "filename": null,
+    "filename": "maccabi.png",
     "slugAliases": [
       "maccabi",
       "מכבי",
@@ -598,13 +598,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "מכבי",
       "מכבי שירותי בריאות"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.maccabi4u.co.il/media/xtxhwsfh/לוגו-מכבי_אדר-דסקטופ.svg"
   },
   {
     "key": "mazor-mental-health",
     "name": "מרכז לבה\"נ מזור",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "mazor-mental-health.png",
     "slugAliases": [
       "mazor-mental-health",
       "מרכז-לבהנ-מזור"
@@ -612,7 +612,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ מזור"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/ar/p/attachment/005056BF65EB1FD1B5C12C4388E0C15C/מסמכי הליך"
   },
   {
     "key": "meir",
@@ -635,7 +635,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "merhavim",
     "name": "מרחבים - המרכז הרפואי לטיפול במוח ובנפש באר יעקב נס ציונה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "merhavim.png",
     "slugAliases": [
       "merhavim",
       "מרחבים-המרכז-הרפואי-לטיפול-במוח-ובנפש-באר-יעקב-נס-ציונה"
@@ -643,7 +643,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרחבים - המרכז הרפואי לטיפול במוח ובנפש באר יעקב נס ציונה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/en/p/attachment/005056BF4F1A1FE0B49D7CBB8B87F2F1/מודעה לעיתונות בעברית"
   },
   {
     "key": "meuhedet",
@@ -699,7 +699,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "neot-hamoshava-geriatric",
     "name": "מרכז גריאטרי נאות המושבה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "neot-hamoshava-geriatric.png",
     "slugAliases": [
       "neot-hamoshava-geriatric",
       "מרכז-גריאטרי-נאות-המושבה"
@@ -707,13 +707,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז גריאטרי נאות המושבה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Golden Care operator logo used on its Ness Ziona branch page. Source: https://gcare.co.il/wp-content/uploads/2019/07/לוגו-ויקטורי5.png"
   },
   {
     "key": "netanya-geriatric",
     "name": "מ.גריאטרי נתניה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "netanya-geriatric.png",
     "slugAliases": [
       "netanya-geriatric",
       "מ-גריאטרי-נתניה"
@@ -721,7 +721,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי נתניה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/he/p/attachment/005056BF19AF1EDA96DC1B6A5B39E121/מסמכי הליך"
   },
   {
     "key": "poria",
@@ -822,7 +822,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "ramat-chen-brill-mental-health",
     "name": "מרכז בריאות הנפש רמת חן ע\"ש בריל",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "clalit.png",
     "slugAliases": [
       "ramat-chen-brill-mental-health",
       "מרכז-בריאות-הנפש-רמת-חן-עש-בריל"
@@ -830,7 +830,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז בריאות הנפש רמת חן ע\"ש בריל"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Clalit operator logo for the Brill community clinic in Ramat Chen. Source: https://www.clalit.co.il/he/PublishingImages/SiteLogo/logo-clalit-newsite.svg"
   },
   {
     "key": "rambam",
@@ -857,7 +857,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "reuth-medical-center",
     "name": "מרכז רפואי רעות",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "reuth-medical-center.png",
     "slugAliases": [
       "reuth-medical-center",
       "מרכז-רפואי-רעות"
@@ -865,13 +865,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז רפואי רעות"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.reuth-mc.org.il/wp-content/uploads/2026/01/mc-logo-heb-new-65.png"
   },
   {
     "key": "saint-vincent",
     "name": "בית החולים סן ונסן דה פול",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "saint-vincent.png",
     "slugAliases": [
       "saint-vincent",
       "בית-החולים-סן-ונסן-דה-פול",
@@ -881,13 +881,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "בית החולים סן ונסן דה פול",
       "ביה\"ח הצרפתי"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://saint-vincent-hospital.org/wp-content/uploads/2024/09/OriginalLogoSmallIcon.png"
   },
   {
     "key": "schneider",
     "name": "מרכז שניידר לרפואת ילדים בישראל",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "schneider.png",
     "slugAliases": [
       "schneider",
       "מרכז-שניידר-לרפואת-ילדים-בישראל",
@@ -897,13 +897,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "מרכז שניידר לרפואת ילדים בישראל",
       "מרכז שניידר לילדים"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.schneider.org.il/_Pics/logo.png"
   },
   {
     "key": "shaar-menashe-mental-health",
     "name": "מרכז לבה\"נ שער מנשה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "shaar-menashe-mental-health.png",
     "slugAliases": [
       "shaar-menashe-mental-health",
       "מרכז-לבהנ-שער-מנשה"
@@ -911,7 +911,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ שער מנשה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.shaar-menashe.org/_Uploads/dbsAttachedFiles/metukan1.pdf"
   },
   {
     "key": "shaare-zedek",
@@ -938,7 +938,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "shalvata",
     "name": "מרכז לבה\"נ שלוותה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "shalvata.png",
     "slugAliases": [
       "shalvata",
       "מרכז-לבהנ-שלוותה"
@@ -946,7 +946,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מרכז לבה\"נ שלוותה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/shalvata/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "shamir",
@@ -1000,7 +1000,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "shmuel-harofe-geriatric",
     "name": "מ.גריאטרי שמואל הרופא",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "shmuel-harofe-geriatric.png",
     "slugAliases": [
       "shmuel-harofe-geriatric",
       "מ-גריאטרי-שמואל-הרופא"
@@ -1008,13 +1008,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי שמואל הרופא"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://mr.gov.il/ilgstorefront/he/p/attachment/005056BFAF4C1EEE8EB956793A8452DD/חוברת המכרז"
   },
   {
     "key": "shoham-geriatric",
     "name": "מ.גריאטרי שהם",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "shoham-geriatric.png",
     "slugAliases": [
       "shoham-geriatric",
       "מ-גריאטרי-שהם"
@@ -1022,13 +1022,13 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "nameAliases": [
       "מ.גריאטרי שהם"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://www.shoham-medical.org.il/wp-content/uploads/2021/12/cropped-logo.png"
   },
   {
     "key": "soroka",
     "name": "המרכז הרפואי האוניברסיטאי סורוקה",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "soroka.png",
     "slugAliases": [
       "soroka",
       "המרכז-הרפואי-האוניברסיטאי-סורוקה",
@@ -1038,7 +1038,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "המרכז הרפואי האוניברסיטאי סורוקה",
       "מרכז רפואי סורוקה"
     ],
-    "note": "No institution-specific owner-supplied asset found; use neutral initials."
+    "note": "Source: https://hospitals.clalit.co.il/soroka/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "wolfson",
