@@ -756,7 +756,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
     "key": "rabin",
     "name": "מרכז רפואי רבין",
     "type": "HOSPITAL",
-    "filename": null,
+    "filename": "rabin-medical-center.png",
     "slugAliases": [
       "rabin",
       "מרכז-רפואי-רבין",
@@ -768,7 +768,7 @@ export const INSTITUTION_LOGO_REGISTRY: readonly InstitutionLogoRecord[] = [
       "המרכז הרפואי רבין",
       "רבין"
     ],
-    "note": "Combined Rabin center. Available supplied logos specifically label Beilinson or Hasharon; neither is used for a merged medical array."
+    "note": "Joint Beilinson and Hasharon mark from the Hebrew Rabin Medical Center homepage: https://hospitals.clalit.co.il/rabin/he/PublishingImages/hospital_logo.png"
   },
   {
     "key": "rabin-beilinson",
