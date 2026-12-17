@@ -16,8 +16,10 @@ process.env.RESEND_API_KEY = 'isolated-test-no-real-mail'; process.env.EMAIL_FRO
 globalThis.fetch = async input => { assert.equal(String(input), 'https://api.resend.com/emails'); return new Response('{"id":"synthetic"}', { status: 200 }); };
 async function main() {
   const originals = await prisma.department.findMany({ where: { id: { in: PERMANENT_DEPARTMENT_IDS } }, include: { institution: true, specialty: { include: { metrics: true } }, metrics: true, fieldOverrides: { select: { fieldKey: true, value: true } }, yearlyMetrics: true, heads: true } });
-  assert.equal(originals.length, 2);
-  for (const row of originals) {
+  assert.equal(originals.length, PERMANENT_DEPARTMENTS.length);
+  const unsupplied = originals.filter(row => row.dataSourceNotes === PERMANENT_MISSING_DETAILS);
+  assert.deepEqual(unsupplied.map(row => row.id).sort(), ['cmoelxhe20020nc0rfqlf8yq7', 'cmpnie1sg031h11de184qmwsu'].sort());
+  for (const row of unsupplied) {
     assert.equal(row.dataSourceNotes, PERMANENT_MISSING_DETAILS);
     const hiddenSources = projectVisibleSources(row, { ima: false, imaFinance: false, imaExams: false, duns100: false });
     assert.equal(hiddenSources.dataSourceNotes, PERMANENT_MISSING_DETAILS);
@@ -31,7 +33,7 @@ async function main() {
   const options = await getDepartmentOptions(); for (const id of PERMANENT_DEPARTMENT_IDS) assert(options.some(d => d.id === id));
   console.log('permanent departments: source projection and directory options passed');
   const profiles: { id: string; slug: string; specialtyId: string; national: string | null }[] = [];
-  for (const row of originals) {
+  for (const row of unsupplied) {
     const list = await getDirectoryData({ search: row.institution.name.includes('סורוקה') ? 'סורוקה' : 'פוריה', searchAcrossSpecialties: true });
     const card = list.find(d => d.id === row.id); assert(card); assert.equal(card.residentsCount, null); assert.equal(card.shlavAlephPassRate, null);
     console.log('permanent departments: missing-data directory card passed');
@@ -64,10 +66,10 @@ async function main() {
   assert.equal((result.department as { failed: number }).failed, 0);
   const afterAbsent = await prisma.department.findMany({ where: { id: { in: PERMANENT_DEPARTMENT_IDS } }, orderBy: { id: 'asc' } });
   assert.deepEqual(afterAbsent, beforeAbsent, 'Absent permanent departments must not be zeroed, hidden, or altered');
-  checks.push('full MASTER import omitting both departments leaves both stored records unchanged');
+  checks.push('full MASTER import omitting permanent departments leaves their stored records unchanged');
 
   const fixture = JSON.parse(readFileSync('/private/tmp/hitmachut-history-fixture.json', 'utf8'));
-  const cardiology = originals.find(d => d.specialty.name === 'קרדיולוגיה')!;
+  const cardiology = originals.find(d => d.id === permanentDepartmentForCsv('מרכז רפואי צפון', 'קרדיולוגיה', '')?.id)!;
   await setEditorGrant(fixture.admin.id, fixture.editor.id, { departmentId: cardiology.id, active: true });
   const d = await prisma.department.findUniqueOrThrow({ where: { id: cardiology.id } });
   await saveDepartmentEdits(fixture.editor.id, d.id, { version: d.updatedAt.toISOString(), changes: { residentsCount: 6, about: 'תיאור שסופק על ידי מנהל המחלקה בבדיקה' } });

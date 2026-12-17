@@ -2,8 +2,14 @@ import { editableMetricDefinitions } from '@/lib/department-editor-fields';
 // Explicit additions requested by the site owner. Reuse existing department IDs
 // so links, reviews and editor grants remain attached to the same departments.
 export const PERMANENT_DEPARTMENTS = [
-  { id: 'cmpnie1sg031h11de184qmwsu', hospital: 'מרכז רפואי ברוך פדה פוריה', specialty: 'קרדיולוגיה' },
-  { id: 'cmoelxhe20020nc0rfqlf8yq7', hospital: 'המרכז הרפואי האוניברסיטאי סורוקה', specialty: 'רפואה פיזיקלית ושיקום' },
+  { id: 'cmpnie1sg031h11de184qmwsu', hospital: 'מרכז רפואי ברוך פדה פוריה', specialty: 'קרדיולוגיה', hospitalAliases: /פוריה|^(?:מרכזרפואיצפון|המרכזהרפואיצפון)$/ },
+  { id: 'cmoelxhe20020nc0rfqlf8yq7', hospital: 'המרכז הרפואי האוניברסיטאי סורוקה', specialty: 'רפואה פיזיקלית ושיקום', hospitalAliases: /סורוקה/ },
+  {
+    id: 'cmpnieqli097s11deopvjp1n0',
+    hospital: 'מרכז רפואי שיבא',
+    specialty: 'קרדיולוגיה',
+    hospitalAliases: /^(?:שיבא|תלהשומר|המרכזהרפואיעשחייםשיבאתלהשומר|שיבאתלהשומר|sheba|telhashomer)$/i,
+  },
 ] as const;
 export const PERMANENT_DEPARTMENT_IDS = PERMANENT_DEPARTMENTS.map(row => row.id);
 export const PERMANENT_MISSING_DETAILS = 'נתוני המחלקה לא סופקו. מנהל המחלקה מוזמן להיכנס ולעדכן.';
@@ -14,7 +20,7 @@ export function permanentDepartmentForCsv(hospital: string, specialty: string, s
   if (subDepartment && normalize(subDepartment) !== normalize(specialty)) return null;
   const name = normalize(hospital), field = normalize(specialty);
   return PERMANENT_DEPARTMENTS.find(row => normalize(row.specialty) === field &&
-    (row.specialty === 'קרדיולוגיה' ? /פוריה/.test(name) || name === 'מרכזרפואיצפון' || name === 'המרכזהרפואיצפון' : /סורוקה/.test(name))) ?? null;
+    (normalize(row.hospital) === name || row.hospitalAliases.test(name))) ?? null;
 }
 export function nationalWaitingMedian(metrics: { metricKey: string; value: number | null; rawValue?: string | null }[]) {
   const metric = metrics.find(row => NATIONAL_WAITING_KEYS.includes(row.metricKey));
