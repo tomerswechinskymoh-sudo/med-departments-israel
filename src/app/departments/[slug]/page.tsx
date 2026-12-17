@@ -1,4 +1,4 @@
-import { isPermanentDepartment, PERMANENT_MISSING_DETAILS, NATIONAL_WAITING_KEYS } from '@/lib/permanent-departments';
+import { isPermanentDepartment, PERMANENT_MISSING_DETAILS, NATIONAL_WAITING_KEYS, nationalWaitingMedian } from '@/lib/permanent-departments';
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
 import { DepartmentContributionBanner } from '@/components/departments/department-contribution';
 import { DepartmentCommittees, ArrayDepartmentDescriptions } from "@/components/departments/department-committees";
@@ -2118,9 +2118,9 @@ export default async function DepartmentDetailsPage({
       label: usesNationalWaiting ? 'זמן המתנה — חציון ארצי לתחום' : LICENSE_TO_RESIDENCY_WAIT_TIME_LABEL,
       metricType: usesNationalWaiting ? 'חציון ארצי לתחום — לא נתון מחלקתי' : 'נתון מחלקתי',
       caption: usesNationalWaiting ? 'נתון המחלקה לא סופק; מוצג החציון הארצי של תחום ההתמחות.' : undefined,
-      value: medianWaitingMetric
-        ? formatImportedMetricValue(medianWaitingMetric)
-        : null,
+      value: usesNationalWaiting
+        ? nationalWaitingMedian(importedSpecialtyMetrics, { includeScopeLabel: false })
+        : medianWaitingMetric && formatImportedMetricValue(medianWaitingMetric),
       sourceLabel: metadataSourceLabel(
         medianWaitingMeta,
         importedSourceLabel(medianWaitingMetric, "משרד הבריאות"),

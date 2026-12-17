@@ -22,11 +22,14 @@ export function permanentDepartmentForCsv(hospital: string, specialty: string, s
   return PERMANENT_DEPARTMENTS.find(row => normalize(row.specialty) === field &&
     (normalize(row.hospital) === name || row.hospitalAliases.test(name))) ?? null;
 }
-export function nationalWaitingMedian(metrics: { metricKey: string; value: number | null; rawValue?: string | null }[]) {
+type WaitingMetric = { metricKey: string; value: number | null; rawValue?: string | null };
+
+export function nationalWaitingMedian(metrics: WaitingMetric[], { includeScopeLabel = true } = {}) {
   const metric = metrics.find(row => NATIONAL_WAITING_KEYS.includes(row.metricKey));
   const value = metric?.value ?? (metric?.rawValue && /^\d+(?:\.\d+)?$/.test(metric.rawValue.trim()) ? Number(metric.rawValue) : null);
-  return typeof value === 'number' && Number.isFinite(value)
-    ? `${new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 }).format(value)} חודשים (חציון ארצי לתחום)` : null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const duration = `${new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 }).format(value)} חודשים`;
+  return includeScopeLabel ? `${duration} (חציון ארצי לתחום)` : duration;
 }
 
 export const permanentDepartmentDataSelect = {

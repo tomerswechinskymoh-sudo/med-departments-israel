@@ -18,5 +18,7 @@ test('publishing existing Sheba data keeps the specialty median separate from it
   const sheba = { id: 'cmpnieqli097s11deopvjp1n0', about: 'מידע מהמחלקה', dataSourceNotes: 'משרד הבריאות', metrics: [] };
   assert.deepEqual(permanentDepartmentDisplay(sheba), sheba);
   assert.equal(nationalWaitingMedian(sheba.metrics), null);
-  assert.equal(nationalWaitingMedian([{ metricKey: 'זמן_המתנה_חציוני_לתקן', value: 9 }]), '9 חודשים (חציון ארצי לתחום)');
+  const specialtyMetrics = [{ metricKey: 'זמן_המתנה_חציוני_לתקן', value: 9, rawValue: '9.00' }];
+  assert.equal(nationalWaitingMedian(specialtyMetrics), '9 חודשים (חציון ארצי לתחום)');
+  assert.equal(nationalWaitingMedian(specialtyMetrics, { includeScopeLabel: false }), '9 חודשים');
 });
