@@ -1,4 +1,4 @@
-import { PERMANENT_DEPARTMENT_IDS, isPermanentDepartment, NATIONAL_WAITING_KEYS, nationalWaitingMedian, permanentDepartmentDataSelect, permanentDepartmentDisplay, PERMANENT_MISSING_DETAILS } from '@/lib/permanent-departments';
+import { PERMANENT_DEPARTMENT_IDS, isPermanentDepartment, NATIONAL_WAITING_KEYS, nationalWaitingMedian, permanentDepartmentDataSelect, permanentDepartmentRelations, permanentDepartmentDisplay, PERMANENT_MISSING_DETAILS } from '@/lib/permanent-departments';
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
 import { summarizeContributions, compareContributingDepartments } from '@/lib/department-contribution';
 import {
@@ -1047,7 +1047,7 @@ export async function getHomePageData() {
       publicPrisma.department.findMany({
         where: publicVisibleDepartmentWhere,
         include: {
-          fieldOverrides: permanentDepartmentDataSelect.fieldOverrides,
+          ...permanentDepartmentRelations,
           institution: true,
           specialty: true,
           reviews: {
@@ -1941,7 +1941,7 @@ async function getPublicDirectoryData(
 }
 
 const getPublicDirectoryDataCached = publicDataCache(
-    "getPublicDirectoryData-contributions-20261209-v2-sheba-cardiology-20261217",
+    "getPublicDirectoryData-contributions-20261209-v2-sheba-residents-20261218",
     getPublicDirectoryData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2168,7 +2168,7 @@ async function getPublicSpecialtyDashboardMetrics(specialtyId: string) {
 }
 
 const getPublicSpecialtyDashboardMetricsCached = publicDataCache(
-    "getSpecialtyDashboardMetrics:demand-benchmark-v1-sheba-cardiology-20261217",
+    "getSpecialtyDashboardMetrics:demand-benchmark-v1-sheba-residents-20261218",
     getPublicSpecialtyDashboardMetrics,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -2227,7 +2227,7 @@ async function getPublicDepartmentPageData(
       id: matchedDepartment.id
     },
     include: {
-      fieldOverrides: permanentDepartmentDataSelect.fieldOverrides,
+      ...permanentDepartmentRelations,
       institution: true,
       specialty: {
         include: {
@@ -2667,7 +2667,7 @@ async function getPublicDepartmentPageData(
 }
 
 const getPublicDepartmentPageDataCached = publicDataCache(
-    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-sheba-cardiology-20261217",
+    "getPublicDepartmentPageData-security-20261022-lev-hasharon-v1-sheba-residents-20261218",
     getPublicDepartmentPageData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,
@@ -3097,7 +3097,7 @@ async function getPublicDepartmentComparisonData(input: {
 }
 
 const getDepartmentComparisonDataCached = publicDataCache(
-    "getDepartmentComparisonData-lev-hasharon-v1-sheba-cardiology-20261217",
+    "getDepartmentComparisonData-lev-hasharon-v1-sheba-residents-20261218",
     getPublicDepartmentComparisonData,
     [
       PUBLIC_DATA_CACHE_TAGS.departments,

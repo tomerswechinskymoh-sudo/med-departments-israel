@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { correctionLabels, correctionSchema, type CorrectionValues } from '@/lib/department-correction-fields';
 import { editableMetricDefinitions, editorMetricValue } from '@/lib/department-editor-fields';
-import { permanentDepartmentDisplay, permanentDepartmentDataSelect } from '@/lib/permanent-departments';
+import { permanentDepartmentDisplay, permanentDepartmentRelations } from '@/lib/permanent-departments';
 
 type Tx = Prisma.TransactionClient;
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -12,7 +12,7 @@ export async function lockDepartment(tx: Tx, departmentId: string) {
   await tx.$queryRaw`SELECT id FROM "Department" WHERE id = ${departmentId} FOR UPDATE`;
 }
 export async function departmentValues(tx: Tx, departmentId: string): Promise<CorrectionValues> {
-  const record = await tx.department.findUniqueOrThrow({ where: { id: departmentId }, include: { metrics: true, fieldOverrides: permanentDepartmentDataSelect.fieldOverrides } });
+  const record = await tx.department.findUniqueOrThrow({ where: { id: departmentId }, include: { metrics: true, ...permanentDepartmentRelations } });
   const d = permanentDepartmentDisplay(record);
   const values: CorrectionValues = {};
   for (const field of Object.keys(correctionLabels)) {

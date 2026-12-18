@@ -1,11 +1,14 @@
 import { editableMetricDefinitions } from '@/lib/department-editor-fields';
+
+export const SHEBA_CARDIOLOGY_ID = 'cmpnieqli097s11deopvjp1n0';
+
 // Explicit additions requested by the site owner. Reuse existing department IDs
 // so links, reviews and editor grants remain attached to the same departments.
 export const PERMANENT_DEPARTMENTS = [
   { id: 'cmpnie1sg031h11de184qmwsu', hospital: 'מרכז רפואי ברוך פדה פוריה', specialty: 'קרדיולוגיה', hospitalAliases: /פוריה|^(?:מרכזרפואיצפון|המרכזהרפואיצפון)$/ },
   { id: 'cmoelxhe20020nc0rfqlf8yq7', hospital: 'המרכז הרפואי האוניברסיטאי סורוקה', specialty: 'רפואה פיזיקלית ושיקום', hospitalAliases: /סורוקה/ },
   {
-    id: 'cmpnieqli097s11deopvjp1n0',
+    id: SHEBA_CARDIOLOGY_ID,
     hospital: 'מרכז רפואי שיבא',
     specialty: 'קרדיולוגיה',
     hospitalAliases: /^(?:שיבא|תלהשומר|המרכזהרפואיעשחייםשיבאתלהשומר|שיבאתלהשומר|sheba|telhashomer)$/i,
@@ -32,15 +35,44 @@ export function nationalWaitingMedian(metrics: WaitingMetric[], { includeScopeLa
   return includeScopeLabel ? `${duration} (חציון ארצי לתחום)` : duration;
 }
 
-export const permanentDepartmentDataSelect = {
-  dataSourceNotes: true,
-  fieldOverrides: { select: { fieldKey: true, value: true } },
-} as const;
+export const permanentDepartmentRelations = {
+  fieldOverrides: { select: { fieldKey: true, value: true } } as const,
+  // Review history survives the two-year import protection on an editor's value.
+  _count: { select: { editReviews: { where: {
+    departmentId: SHEBA_CARDIOLOGY_ID,
+    status: { not: 'REJECTED' as const },
+    changes: { path: ['residentsCount'], gte: 0 },
+  } } } },
+};
+export const permanentDepartmentDataSelect = { dataSourceNotes: true, ...permanentDepartmentRelations } as const;
+
+type DisplayMetricRow = { metricKey: string; label?: string };
+const residentCountDefinition = editableMetricDefinitions.residentsCount;
+const residentCountNames = new Set(
+  [residentCountDefinition.key, ...residentCountDefinition.aliases, residentCountDefinition.label].map(normalize)
+);
+function isNotActiveResidentCount(row: DisplayMetricRow) {
+  return !residentCountNames.has(normalize(row.metricKey)) && !residentCountNames.has(normalize(row.label ?? ''));
+}
 // Keep the source records intact. Until details are supplied, publish only the
 // fields actually saved by a department editor, plus the labelled national median.
 export function permanentDepartmentDisplay<T extends { id?: string; dataSourceNotes?: string | null }>(department: T): T {
+  const data = department as T & {
+    fieldOverrides?: { fieldKey: string; value: unknown }[];
+    _count?: { editReviews: number };
+    metrics?: DisplayMetricRow[];
+    externalMetrics?: DisplayMetricRow[];
+  };
+  if (department.id === SHEBA_CARDIOLOGY_ID && !data._count?.editReviews &&
+      !data.fieldOverrides?.some(row => row.fieldKey === 'residentsCount')) {
+    return {
+      ...department,
+      ...('residentsCount' in department && { residentsCount: null }),
+      ...(data.metrics && { metrics: data.metrics.filter(isNotActiveResidentCount) }),
+      ...(data.externalMetrics && { externalMetrics: data.externalMetrics.filter(isNotActiveResidentCount) }),
+    };
+  }
   if (!isPermanentDepartment(department.id) || department.dataSourceNotes !== PERMANENT_MISSING_DETAILS) return department;
-  const data = department as T & { fieldOverrides?: { fieldKey: string; value: unknown }[]; metrics?: { metricKey: string }[] };
   const values: Record<string, unknown> = {
     shortSummary: PERMANENT_MISSING_DETAILS, about: PERMANENT_MISSING_DETAILS, practicalInfo: 'הנתון לא סופק',
     residentsCount: null, medianResidencyLength: null, shlavAlephPassRate: null, shlavBetPassRate: null,

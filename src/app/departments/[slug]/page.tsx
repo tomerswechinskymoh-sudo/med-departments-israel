@@ -1,4 +1,4 @@
-import { isPermanentDepartment, PERMANENT_MISSING_DETAILS, NATIONAL_WAITING_KEYS, nationalWaitingMedian } from '@/lib/permanent-departments';
+import { SHEBA_CARDIOLOGY_ID, isPermanentDepartment, PERMANENT_MISSING_DETAILS, NATIONAL_WAITING_KEYS, nationalWaitingMedian } from '@/lib/permanent-departments';
 import { getDepartmentContributions } from '@/server/department-editors/contributions';
 import { DepartmentContributionBanner } from '@/components/departments/department-contribution';
 import { DepartmentCommittees, ArrayDepartmentDescriptions } from "@/components/departments/department-committees";
@@ -343,6 +343,7 @@ function DurationBenchmarkCard({
 }
 
 type DisplayMetric = {
+  missingText?: string;
   id: string;
   metricKey?: MetricExplanationKey;
   label: string;
@@ -2037,6 +2038,7 @@ export default async function DepartmentDetailsPage({
         ? "מספר מתמחים ממוצע למחלקה במערך"
         : metricLabelFromMetadata(residentsMeta, "מספר מתמחים"),
       value: activeResidents?.value ?? null,
+      missingText: department.id === SHEBA_CARDIOLOGY_ID ? "הנתון לא סופק" : undefined,
       sourceLabel: residentsEdited ? editedSourceLabel : metadataSourceLabel(residentsMeta, "משרד הבריאות"),
       tooltip: residentsEdited ? (isMedicalArrayProfile ? arrayAverageTooltip : "מספר המתמחים הפעילים כפי שעודכן על ידי המחלקה.") : metadataTooltip(
         residentsMeta,
