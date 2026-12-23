@@ -2,17 +2,13 @@
 
 import { useRef, useState } from "react";
 import { ProductIcon } from "@/components/ui/product-icon";
-import { DistrictIcon } from "./district-icon";
 import {
-  baskets, districts, reinforcementCount, specialties,
+  baskets, districts, nationalGrowth, reinforcementCount, specialties,
   type District, type Specialty,
 } from "./planning";
 import styles from "./planning.module.css";
 
-const statuses = [
-  { reinforce: true, label: "נדרש חיזוק אזורי" },
-  { reinforce: false, label: "האיוש תואם ליעד" },
-];
+const noGrowth = "לא נדרש גידול";
 const groups = [
   {
     key: "A",
@@ -31,22 +27,20 @@ const groups = [
   },
   {
     key: "target",
-    label: "האיוש תואם ליעד",
-    explanation: "לפי התכנון, היקף האיוש בתחום מתאים ליעד ביחס לגודל האוכלוסייה במחוז. משרד הבריאות עשוי לתת עדיפות להשקעה בתחומים אחרים במחוז שבהם נדרש חיזוק. גם בתחום הזה ייתכן שייפתחו מקומות התמחות נוספים.",
+    label: noGrowth,
+    explanation: "במחוז הזה לא זוהה צורך בגידול נוסף בתחום ביחס לגודל האוכלוסייה. משרד הבריאות עשוי לתת עדיפות להשקעה בתחומים אחרים במחוז. עדיין ייתכן שייפתחו כאן מקומות להתמחות.",
   },
 ] as const;
 const alphabetical = [...specialties].sort((a, b) => a.name.localeCompare(b.name, "he"));
 
 export function DistrictDashboard() {
   const [district, setDistrict] = useState<District>("north");
-  const [reinforce, setReinforce] = useState(true);
   const [selected, setSelected] = useState<Specialty | null>(null);
   const [explanation, setExplanation] = useState<(typeof groups)[number]["key"] | null>(null);
   const comparison = useRef<HTMLElement>(null);
   const location = districts.find(({ id }) => id === district)!.location;
   const total = specialties.length;
-  const count = (id: District, needsSupport: boolean) =>
-    needsSupport ? reinforcementCount(id) : total - reinforcementCount(id);
+  const growth = selected && nationalGrowth(selected);
 
   function changeDistrict(id: District) {
     setDistrict(id);
@@ -67,8 +61,7 @@ export function DistrictDashboard() {
       <div className={styles.regions} role="group" aria-label="בחירת מחוז">
         {districts.map(({ id, label }) => (
           <button key={id} type="button" aria-pressed={district === id} onClick={() => changeDistrict(id)}>
-            <span>{label}</span>
-            <DistrictIcon district={id} />
+            {label}
           </button>
         ))}
       </div>
@@ -126,42 +119,36 @@ export function DistrictDashboard() {
         <section className={styles.comparison} ref={comparison} id="district-comparison"
           aria-labelledby="compare-title" tabIndex={-1}>
           <h2 id="compare-title"><ProductIcon name="compare" />השוואה בין מחוזות</h2>
-          <div className={styles.picker}>
-            <select aria-label="בחירת תחום להשוואה" value={selected?.name ?? ""}
-              onChange={(event) => compare(alphabetical.find(({ name }) => name === event.target.value) ?? null)}>
-              <option value="">כל תחומי ההתמחות</option>
-              {alphabetical.map(({ name }) => <option key={name}>{name}</option>)}
-            </select>
+          <div className={styles.selection}>
+            <div className={styles.picker}>
+              <select aria-label="בחירת תחום להשוואה" value={selected?.name ?? ""}
+                onChange={(event) => compare(alphabetical.find(({ name }) => name === event.target.value) ?? null)}>
+                <option value="">כל תחומי ההתמחות</option>
+                {alphabetical.map(({ name }) => <option key={name}>{name}</option>)}
+              </select>
+            </div>
+            {selected && (
+              <output className={styles.national}>
+                {growth ? `גידול ארצי ${growth}` : "קצב הגידול הארצי אינו חד־משמעי"}
+              </output>
+            )}
           </div>
 
-          {!selected && (
-            <div className={styles.statuses} role="group" aria-label="מצב האיוש להשוואה">
-              {statuses.map((status) => (
-                <button type="button" key={status.label} aria-pressed={reinforce === status.reinforce}
-                  onClick={() => setReinforce(status.reinforce)}>
-                  {status.label}
-                </button>
-              ))}
-            </div>
-          )}
           <div aria-live="polite" aria-atomic="true">
             <p className={styles.question}>
-              {selected ? "מה מצב האיוש בכל מחוז?" :
-                reinforce ? `בכמה מתוך ${total} תחומים נדרש חיזוק אזורי?` :
-                  `בכמה מתוך ${total} תחומים האיוש תואם ליעד?`}
+              {selected ? "הצורך בחיזוק לפי מחוז" : `בכמה מתוך ${total} תחומים נדרש חיזוק אזורי?`}
             </p>
             <div className={styles.chart}>
               {districts.map(({ id, label }) => {
                 const basket = selected && baskets[selected.byDistrict[id]];
-                const value = count(id, reinforce);
+                const value = reinforcementCount(id);
                 return (
                   <button key={id} type="button" aria-pressed={district === id}
                     onClick={() => changeDistrict(id)}>
                     <span>{label}</span>
                     {basket ? (
                       <span className={styles.result} data-reinforce={basket.reinforce}>
-                        <strong>{basket.reinforce ? "נדרש חיזוק" : "איוש תואם ליעד"}</strong>
-                        <small>גידול ארצי {basket.growth}</small>
+                        <strong>{basket.reinforce ? "נדרש חיזוק אזורי" : noGrowth}</strong>
                       </span>
                     ) : (
                       <>
@@ -181,7 +168,7 @@ export function DistrictDashboard() {
               חזרה לכל תחומי ההתמחות
             </button>
           ) : (
-            <p className={styles.caption}>כל פס מציג את מספר התחומים בקבוצה שבחרתם. טבלת התכנון אינה מפרטת כמה תקנים ייפתחו ומתי.</p>
+            <p className={styles.caption}>כל פס מציג את מספר התחומים שבהם נדרש חיזוק במחוז. טבלת התכנון אינה מפרטת כמה תקנים ייפתחו ומתי.</p>
           )}
           <a className={styles.mobileLink} href="#districts">לתחומי ההתמחות {location} ↑</a>
           <div className={styles.source}>

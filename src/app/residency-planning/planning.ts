@@ -7,7 +7,7 @@ export const districts = [
 ] as const;
 export type District = (typeof districts)[number]["id"];
 
-// The workbook combines two growth rates in E. Do not infer one from another district.
+// E combines two growth rates. Keep each district's original code intact.
 export const baskets = {
   A: { name: "א", growth: "מואץ", reinforce: true },
   B: { name: "ב", growth: "מתון", reinforce: true },
@@ -19,6 +19,15 @@ export type Basket = keyof typeof baskets;
 export const basketCodes = Object.keys(baskets) as Basket[];
 
 export type Specialty = { name: string; byDistrict: Record<District, Basket> };
+
+export function nationalGrowth({ byDistrict }: Specialty) {
+  // The national rate belongs to the specialty. E alone cannot distinguish B from C.
+  const rates = new Set(Object.values(byDistrict).map((code) => baskets[code].growth));
+  if (rates.has(baskets.B.growth) || rates.has(baskets.C.growth)) {
+    rates.delete(baskets.E.growth);
+  }
+  return rates.size === 1 ? [...rates][0] : null;
+}
 
 // baskets_by_district_letters.xlsx · Baskets!A2:F26, in source order.
 // Tel Aviv & Center is one reporting area. The source does not specify a planning period.
