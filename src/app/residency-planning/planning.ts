@@ -1,0 +1,55 @@
+export const districts = [
+  { id: "north", label: "צפון", location: "בצפון" },
+  { id: "haifa", label: "חיפה", location: "בחיפה" },
+  { id: "center", label: "תל אביב והמרכז", location: "בתל אביב ובמרכז" },
+  { id: "jerusalem", label: "ירושלים", location: "בירושלים" },
+  { id: "south", label: "דרום", location: "בדרום" },
+] as const;
+export type District = (typeof districts)[number]["id"];
+
+// The workbook combines two growth rates in E. Do not infer one from another district.
+export const baskets = {
+  A: { name: "א", growth: "מואץ", reinforce: true },
+  B: { name: "ב", growth: "מתון", reinforce: true },
+  C: { name: "ג", growth: "מבוקר", reinforce: true },
+  D: { name: "ד", growth: "מואץ", reinforce: false },
+  E: { name: "ה", growth: "מתון או מבוקר", reinforce: false },
+} as const;
+export type Basket = keyof typeof baskets;
+export const basketCodes = Object.keys(baskets) as Basket[];
+
+export type Specialty = { name: string; byDistrict: Record<District, Basket> };
+
+// baskets_by_district_letters.xlsx · Baskets!A2:F26, in source order.
+// Tel Aviv & Center is one reporting area. The source does not specify a planning period.
+export const specialties: Specialty[] = [
+  { name: "אף אוזן גרון", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "E", center: "E" } }, // ENT
+  { name: "אונקולוגיה", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "D" } }, // Oncology
+  { name: "גריאטריה", byDistrict: { south: "A", haifa: "D", jerusalem: "D", north: "A", center: "A" } }, // Geriatrics
+  { name: "הרדמה", byDistrict: { south: "B", haifa: "E", jerusalem: "E", north: "B", center: "E" } }, // Anesthesia
+  { name: "יילוד וגינקולוגיה", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "B", center: "E" } }, // Obstetrics & gynecology
+  { name: "כירורגיה אורולוגית", byDistrict: { south: "C", haifa: "E", jerusalem: "C", north: "C", center: "E" } }, // Urology
+  { name: "אורתופדיה", byDistrict: { south: "E", haifa: "E", jerusalem: "E", north: "E", center: "E" } }, // Orthopedic surgery
+  { name: "כירורגיה כללית", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "B", center: "E" } }, // General surgery
+  { name: "כירורגיה פלסטית ואסתטית", byDistrict: { south: "C", haifa: "E", jerusalem: "E", north: "C", center: "E" } }, // Plastic surgery
+  { name: "כירורגיה של בית החזה", byDistrict: { south: "C", haifa: "E", jerusalem: "E", north: "C", center: "E" } }, // Thoracic surgery
+  { name: "כירורגיית ילדים", byDistrict: { south: "B", haifa: "B", jerusalem: "B", north: "B", center: "B" } }, // Pediatric surgery
+  { name: "כירורגיית כלי דם", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "B", center: "B" } }, // Vascular surgery
+  { name: "רפואת עור", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "B", center: "E" } }, // Dermatology
+  { name: "מחלות עיניים", byDistrict: { south: "C", haifa: "E", jerusalem: "E", north: "C", center: "E" } }, // Ophthalmology
+  { name: "נוירוכירורגיה", byDistrict: { south: "C", haifa: "E", jerusalem: "E", north: "C", center: "E" } }, // Neurosurgery
+  { name: "נוירולוגיה", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "A" } }, // Neurology
+  { name: "פסיכיאטריה", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "D" } }, // Psychiatry
+  { name: "פסיכיאטריה של הילד והמתבגר", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "D", center: "D" } }, // Child & adolescent psychiatry
+  { name: "פתולוגיה אבחנתית", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "D" } }, // Diagnostic pathology
+  { name: "רדיולוגיה אבחנתית", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "D" } }, // Diagnostic radiology
+  { name: "רפואה גרעינית", byDistrict: { south: "A", haifa: "D", jerusalem: "A", north: "A", center: "A" } }, // Nuclear medicine
+  { name: "רפואה דחופה", byDistrict: { south: "B", haifa: "B", jerusalem: "E", north: "B", center: "E" } }, // Emergency medicine
+  { name: "רפואה פיזיקלית ושיקום", byDistrict: { south: "A", haifa: "A", jerusalem: "A", north: "A", center: "D" } }, // Physical medicine & rehabilitation
+  { name: "רפואה פנימית", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "B", center: "B" } }, // Internal medicine
+  { name: "רפואת ילדים", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "E", center: "E" } }, // Pediatrics
+];
+
+export function reinforcementCount(district: District) {
+  return specialties.filter(({ byDistrict }) => baskets[byDistrict[district]].reinforce).length;
+}
