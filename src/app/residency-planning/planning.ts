@@ -20,13 +20,22 @@ export const basketCodes = Object.keys(baskets) as Basket[];
 
 export type Specialty = { name: string; byDistrict: Record<District, Basket> };
 
+// Preserve the original workbook legend above and use the public labels only for display.
+export const growthLabels = {
+  "מואץ": "מואץ",
+  "מתון": "מתון",
+  "מבוקר": "קל",
+  "מתון או מבוקר": "מתון או קל",
+} as const;
+
 export function nationalGrowth({ byDistrict }: Specialty) {
   // The national rate belongs to the specialty. E alone cannot distinguish B from C.
   const rates = new Set(Object.values(byDistrict).map((code) => baskets[code].growth));
   if (rates.has(baskets.B.growth) || rates.has(baskets.C.growth)) {
     rates.delete(baskets.E.growth);
   }
-  return rates.size === 1 ? [...rates][0] : null;
+  const [rate] = rates;
+  return rates.size === 1 ? growthLabels[rate] : null;
 }
 
 // baskets_by_district_letters.xlsx · Baskets!A2:F26, in source order.

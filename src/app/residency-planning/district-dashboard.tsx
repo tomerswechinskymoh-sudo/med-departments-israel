@@ -3,40 +3,35 @@
 import { useRef, useState } from "react";
 import { ProductIcon } from "@/components/ui/product-icon";
 import {
-  baskets, districts, nationalGrowth, reinforcementCount, specialties,
+  baskets, districts, growthLabels, nationalGrowth, reinforcementCount, specialties,
   type District, type Specialty,
 } from "./planning";
 import styles from "./planning.module.css";
 
-const noGrowth = "לא נדרש גידול";
-const groups = [
+const supportLabel = "נדרש חיזוק אזורי";
+const targetLabel = "קצב הגידול הנוכחי תואם את היעד";
+const regionalGroups = [
   {
-    key: "A",
-    label: `גידול ארצי ${baskets.A.growth}`,
-    explanation: "המטרה היא להגדיל בקצב מהיר יחסית את מספר המומחים בתחומים האלה בארץ. במחוז הזה זוהה גם צורך בחיזוק, ולכן ייתכן שייפתחו בו מקומות התמחות נוספים.",
-  },
-  {
-    key: "B",
-    label: `גידול ארצי ${baskets.B.growth}`,
-    explanation: "התכנון הוא להגדיל בהדרגה את מספר המומחים בתחומים האלה בארץ. מאחר שבמחוז הזה זוהה צורך בחיזוק, חלק מההשקעה בהכשרת מתמחים עשוי להתמקד בו.",
-  },
-  {
-    key: "C",
-    label: `גידול ארצי ${baskets.C.growth}`,
-    explanation: "התכנון הארצי הוא להרחיב את התחומים האלה באופן מדוד, בהתאם לצורך. גם אם מספר המומחים בארץ יגדל מעט, ייתכן שיתווספו מקומות התמחות במחוז הזה כדי לצמצם פערים מקומיים.",
+    key: "support",
+    label: supportLabel,
+    explanation: "לפי התכנון, במחוז הזה יש צורך להגדיל את מספר המומחים בתחומים האלה. ייתכן שמשרד הבריאות ישקיע בהוספת תקני התמחות במחוז כדי לענות על הצורך.",
   },
   {
     key: "target",
-    label: noGrowth,
-    explanation: "במחוז הזה לא זוהה צורך בגידול נוסף בתחום ביחס לגודל האוכלוסייה. משרד הבריאות עשוי לתת עדיפות להשקעה בתחומים אחרים במחוז. עדיין ייתכן שייפתחו כאן מקומות להתמחות.",
+    label: targetLabel,
+    explanation: "לפי התכנון, קצב הגידול הנוכחי בתחום מתאים ליעד במחוז. משרד הבריאות עשוי לתת עדיפות להשקעה בתחומים אחרים במחוז. גם כאן עשויים להיפתח תקני התמחות נוספים.",
   },
 ] as const;
 const alphabetical = [...specialties].sort((a, b) => a.name.localeCompare(b.name, "he"));
+const nationalGroups = [...Object.values(growthLabels), null].map((growth) => ({
+  label: growth ? `מקצועות שבהם צפוי גידול ארצי ${growth}` : "מקצועות ללא קצב גידול ארצי מוגדר",
+  items: alphabetical.filter((item) => nationalGrowth(item) === growth),
+})).filter(({ items }) => items.length > 0);
 
 export function DistrictDashboard() {
   const [district, setDistrict] = useState<District>("north");
   const [selected, setSelected] = useState<Specialty | null>(null);
-  const [explanation, setExplanation] = useState<(typeof groups)[number]["key"] | null>(null);
+  const [explanation, setExplanation] = useState<(typeof regionalGroups)[number]["key"] | null>(null);
   const comparison = useRef<HTMLElement>(null);
   const location = districts.find(({ id }) => id === district)!.location;
   const total = specialties.length;
@@ -75,22 +70,16 @@ export function DistrictDashboard() {
             לחצו על תחום כדי להשוות אותו בין המחוזות.
             <a className={styles.mobileLink} href="#district-comparison">להשוואה בין מחוזות ↓</a>
           </p>
-          <h3 className={styles.support}>נדרש חיזוק אזורי <span>{reinforcementCount(district)}</span></h3>
-          {groups.map(({ key, label, explanation: text }) => {
-            const onTarget = key === "target";
-            const items = alphabetical.filter(({ byDistrict }) => {
-              const code = byDistrict[district];
-              return onTarget ? !baskets[code].reinforce : code === key;
-            });
+          {regionalGroups.map(({ key, label, explanation: text }) => {
+            const needsSupport = key === "support";
+            const items = alphabetical.filter(({ byDistrict }) => baskets[byDistrict[district]].reinforce === needsSupport);
             if (!items.length) return null;
             const open = explanation === key;
-            const Heading = onTarget ? "h3" : "h4";
             return (
-              <div key={key} className={styles.group} data-target={onTarget}>
-                <Heading>
-                  {!onTarget && <ProductIcon name="trend" width={18} height={18} />}
+              <div key={key} className={styles.group} data-target={!needsSupport}>
+                <h3>
                   {label}
-                  {onTarget && <span>{items.length}</span>}
+                  <span>{items.length}</span>
                   <button type="button" className={styles.info} aria-label={`הסבר על ${label}`}
                     aria-expanded={open} aria-controls={`explanation-${key}`}
                     onClick={() => setExplanation(open ? null : key)}
@@ -101,7 +90,7 @@ export function DistrictDashboard() {
                       <circle cx="10" cy="5.8" r="1.15" fill="currentColor" stroke="none" />
                     </svg>
                   </button>
-                </Heading>
+                </h3>
                 <p hidden={!open} className={styles.explanation} id={`explanation-${key}`}>{text}</p>
                 <div className={styles.chips}>
                   {items.map((item) => (
@@ -124,7 +113,11 @@ export function DistrictDashboard() {
               <select aria-label="בחירת תחום להשוואה" value={selected?.name ?? ""}
                 onChange={(event) => compare(alphabetical.find(({ name }) => name === event.target.value) ?? null)}>
                 <option value="">כל תחומי ההתמחות</option>
-                {alphabetical.map(({ name }) => <option key={name}>{name}</option>)}
+                {nationalGroups.map(({ label, items }) => (
+                  <optgroup key={label} label={label}>
+                    {items.map(({ name }) => <option key={name}>{name}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </div>
             {selected && (
@@ -148,7 +141,7 @@ export function DistrictDashboard() {
                     <span>{label}</span>
                     {basket ? (
                       <span className={styles.result} data-reinforce={basket.reinforce}>
-                        <strong>{basket.reinforce ? "נדרש חיזוק אזורי" : noGrowth}</strong>
+                        <strong>{basket.reinforce ? supportLabel : targetLabel}</strong>
                       </span>
                     ) : (
                       <>
