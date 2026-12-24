@@ -44,7 +44,8 @@ async function main() {
       const isAdmin = user.roleKey === 'ADMIN';
       const accountLabel = isAdmin ? 'ניהול האתר' : 'אזור אישי', accountHref = isAdmin ? '/admin' : '/dashboard';
       await nav.getByRole('link', { name: accountLabel, exact: true }).waitFor();
-      for (const href of ['/departments', '/about', '/faq', '/favorites', accountHref]) assert.equal(await nav.locator(`a[href="${href}"]`).count(), 1);
+      for (const href of ['/departments', '/residency-planning', '/about', '/faq', '/favorites', accountHref]) assert.equal(await nav.locator(`a[href="${href}"]`).count(), 1);
+      assert.equal(await nav.locator('a[href="/departments"] + a[href="/residency-planning"]').textContent(), 'תכנון התמחות לפי מחוז');
       assert.equal(await nav.locator(`a[href="${isAdmin ? '/dashboard' : '/admin'}"]`).count(), 0);
       assert.equal(await page.locator('footer a[href="/sitemap"]').count(), 1);
       redirects.push({ role: user.roleKey, start, destination: new URL(page.url()).pathname });
@@ -55,6 +56,7 @@ async function main() {
           if (width === 375) await header.getByRole('button', { name: /תפריט/ }).click();
           assert.equal(await nav.getByRole('link', { name: accountLabel, exact: true }).isVisible(), true);
           assert.equal(await nav.locator('a[href="/departments"]').isVisible(), true);
+          assert.equal(await nav.locator('a[href="/residency-planning"]').isVisible(), true);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
           await page.addScriptTag({ content: await readFile('node_modules/axe-core/axe.min.js', 'utf8') });
           const violations = await header.evaluate(async el => (await (window as any).axe.run(el, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map((v: any) => ({ id: v.id, targets: v.nodes.map((n: any) => n.target) })));
@@ -82,6 +84,7 @@ async function main() {
         await nav.getByRole('link', { name: 'אזור אישי', exact: true }).waitFor();
       }
       await context.clearCookies(); await page.goto(base + '/departments');
+      assert.equal(await nav.getByRole('link', { name: 'תכנון התמחות לפי מחוז', exact: true }).count(), 1);
       assert.equal(await nav.locator('a[href="/admin"], a[href="/dashboard"]').count(), 0);
       await context.close();
     }

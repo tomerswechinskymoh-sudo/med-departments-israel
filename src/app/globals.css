@@ -2793,6 +2793,8 @@ main.home-page, main.about-page, main.faq-page, main.favorites-page, main.compar
 }
 @media (max-width: 1023px) {
   .header-inner:has(.approved-brand) { gap: 12px; }
+  .site-header:has(.public-nav.is-open) { max-height: 100dvh; overflow-y: auto; }
+  .header-inner:has(.approved-brand) .public-nav { row-gap: 4px; }
   .home-hero-copy { width: 52%; }
   .home-hero h1 { font-size: 43px; }
   .home-hero .hero-actions { flex-direction: row; max-width: none; }
@@ -3505,6 +3507,10 @@ input::placeholder,textarea::placeholder { color: #69788f; opacity: 1; font-weig
 }
 
 /* Keep navigation and account actions reachable when text is enlarged. */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .header-inner:has(.approved-brand) { padding-inline: 16px; gap: 12px; }
+  .header-inner:has(.approved-brand) .public-nav { column-gap: 12px; }
+}
 @media (min-width: 1024px) {
   .header-inner .public-nav { min-width: 0; flex-wrap: wrap; row-gap: 6px; }
   .header-account { flex-shrink: 0; }

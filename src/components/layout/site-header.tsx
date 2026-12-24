@@ -11,6 +11,7 @@ export async function SiteHeader() {
   const hasEditorGrant = session ? await prisma.departmentEditorGrant.count({ where: { userId: session.userId, active: true } }) : 0;
   const items = [
     { href: "/departments", label: "חיפוש והשוואת מחלקות" },
+    { href: "/residency-planning", label: "תכנון התמחות לפי מחוז" },
     ...(careerFit.enabled ? [{ href: "/career-fit", label: "בחירת התמחות" }] : []),
     { href: "/about", label: "אודות" },
     { href: "/faq", label: "שאלות נפוצות" },
