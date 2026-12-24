@@ -21,7 +21,9 @@ async function main() {
     }
     assert.equal((await context.request.get(base + '/api/career-fit/catalog')).status(), 404);
     const scans: unknown[] = [];
-    await page.goto(base + '/'); assert.equal(await page.locator('.journey-cards article').count(), 2);
+    await page.goto(base + '/'); assert.equal(await page.locator('.journey-cards article').count(), 3);
+    assert.equal(await page.locator('.journey-cards article:nth-child(2) a[href="/residency-planning"]').count(), 1);
+    assert.equal(await page.locator('.hero-actions a[href="/residency-planning"]').count(), 1);
     for (const width of [1440, 768, 375]) {
       await page.setViewportSize({ width, height: 1000 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);

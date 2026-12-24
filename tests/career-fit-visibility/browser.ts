@@ -57,7 +57,9 @@ async function main() {
       assert.deepEqual(violations, []); scans.push({ width, violations, overflow: false });
       await control.screenshot({ path: out + '/admin-' + width + '.png' });
       await publicPage.setViewportSize({ width, height: 1000 }); await publicPage.goto(base + '/');
-      assert.equal(await publicPage.locator('.journey-cards article').count(), 2);
+      assert.equal(await publicPage.locator('.journey-cards article').count(), 3);
+      assert.equal(await publicPage.locator('.journey-cards article:nth-child(2) a[href="/residency-planning"]').count(), 1);
+      assert.equal(await publicPage.locator('.hero-actions a[href="/residency-planning"]').count(), 1);
       assert.equal(await publicPage.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
       await publicPage.screenshot({ path: out + '/home-' + width + '.png', fullPage: true });
     }
@@ -65,7 +67,8 @@ async function main() {
     await control.getByRole('button', { name: 'הסתרת השאלון מהאתר', exact: true }).waitFor();
     await page.reload(); await control.getByRole('button', { name: 'הסתרת השאלון מהאתר', exact: true }).waitFor();
     assert.equal((await db.siteFeature.findUniqueOrThrow({ where: { key: 'career_fit' } })).enabled, true);
-    await publicPage.goto(base + '/'); assert.equal(await publicPage.locator('.journey-cards article').count(), 3);
+    await publicPage.goto(base + '/'); assert.equal(await publicPage.locator('.journey-cards article').count(), 4);
+    assert.equal(await publicPage.locator('main a[href="/residency-planning"]').count(), 2);
     assert.equal(await publicPage.locator('a[href="/career-fit"]').count(), 3);
     await publicPage.goto(base + '/faq'); assert.equal(await publicPage.getByRole('button', { name: 'שאלון Beta', exact: true }).count(), 1);
     for (const path of protectedPaths) {

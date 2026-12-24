@@ -1,9 +1,10 @@
 import type { SVGProps } from "react";
 
 /** Original V5 homepage pictograms; no library dependency. */
-export type HomepageIconName = "search" | "compare" | "document" | "people" | "database" | "shield" | "compass" | "building";
+export type HomepageIconName = "search" | "location" | "compare" | "document" | "people" | "database" | "shield" | "compass" | "building";
 const paths: Record<HomepageIconName, string> = {
   search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
+  location: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   compare: "M5 20V12M12 20V4M19 20V8",
   document: "M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8l-6-6Zm0 0v6h6M8 12h8M8 16h8M8 19h4",
   people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M15 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",

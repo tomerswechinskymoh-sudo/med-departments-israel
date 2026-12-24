@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   description,
   openGraph: { title, description, locale: "he_IL", type: "website", images: ["/opengraph-image.png"] },
   twitter: { title, description, card: "summary_large_image", images: ["/opengraph-image.png"] },
-  // The review page is shared by direct link only.
   robots: { index: false, follow: false },
 };
 

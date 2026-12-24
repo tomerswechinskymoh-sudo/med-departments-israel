@@ -11,6 +11,7 @@ import {
   HomepageIcon,
   type HomepageIconName,
 } from "@/components/home/homepage-icon";
+const planningHref = "/residency-planning";
 const journeys: {
   icon: HomepageIconName;
   title: string;
@@ -18,7 +19,7 @@ const journeys: {
   href: string;
   action: string;
   beta?: boolean;
-  primary?: boolean;
+  variant?: "primary" | "plan" | "secondary";
 }[] = [
   {
     icon: "search",
@@ -26,7 +27,15 @@ const journeys: {
     text: "מחפשים לפי התמחות ואזור, ובוחנים את האפשרויות באותו הקשר ועם אותם מדדים.",
     href: "/departments",
     action: "חיפוש והשוואת מחלקות",
-    primary: true,
+    variant: "primary",
+  },
+  {
+    icon: "location",
+    title: "איפה צפוי תגבור אזורי?",
+    text: "בדקו באילו תחומים ובאילו מחוזות משרד הבריאות מתכנן להגדיל את מספר תקני ההתמחות.",
+    href: planningHref,
+    action: "להשוואה בין מחוזות",
+    variant: "plan",
   },
   {
     icon: "document",
@@ -42,6 +51,7 @@ const journeys: {
     href: "/career-fit",
     action: "לשאלון ההתאמה",
     beta: true,
+    variant: "secondary",
   },
 ];
 export default async function HomePage() {
@@ -69,6 +79,10 @@ export default async function HomePage() {
               <HomepageIcon name="search" />
               חיפוש והשוואת מחלקות
             </Link>
+            <Link href={planningHref} className="button-link hero-planning-link">
+              <HomepageIcon name="location" />
+              תכנון התמחות לפי מחוז
+            </Link>
             {careerFit.enabled && <Link href="/career-fit" className="hero-secondary-link">
               עדיין מתלבטים באיזה תחום? נסו את שאלון ההתאמה <span className="beta-badge">(Beta)</span>
             </Link>}
@@ -77,7 +91,7 @@ export default async function HomePage() {
       </section>
       <section className="journey-cards" data-career-fit-visible={careerFit.enabled} aria-label="מאיפה מתחילים">
         {journeys.filter(j => !j.beta || careerFit.enabled).map((j) => (
-          <article key={j.href + j.title} className={j.primary ? "journey-primary" : j.beta ? "journey-secondary" : undefined}>
+          <article key={j.href + j.title} className={j.variant ? `journey-${j.variant}` : undefined}>
             <div className="feature-heading">
               <span className="icon-tile">
                 <HomepageIcon name={j.icon} />
@@ -88,7 +102,7 @@ export default async function HomePage() {
               </h2>
             </div>
             <p>{j.text}</p>
-            <Link href={j.href} className={j.primary ? "button-link feature-primary-link" : "feature-link"}>
+            <Link href={j.href} className={j.variant === "primary" ? "button-link feature-primary-link" : "feature-link"}>
               {j.action}
               <span aria-hidden="true">←</span>
             </Link>
