@@ -18,6 +18,13 @@ export const baskets = {
 export type Basket = keyof typeof baskets;
 export const basketCodes = Object.keys(baskets) as Basket[];
 
+// The approved regional tiers are independent of the national growth labels.
+export const regionalLevels = ["significant", "moderate", "limited"] as const;
+export type RegionalLevel = (typeof regionalLevels)[number];
+export const regionalLevel: Record<Basket, RegionalLevel> = {
+  A: "significant", B: "significant", C: "moderate", D: "limited", E: "limited",
+};
+
 export type Specialty = { name: string; byDistrict: Record<District, Basket> };
 
 // Preserve the original workbook legend above and use the public labels only for display.
@@ -68,6 +75,10 @@ export const specialties: Specialty[] = [
   { name: "רפואת ילדים", byDistrict: { south: "B", haifa: "E", jerusalem: "B", north: "E", center: "E" } }, // Pediatrics
 ];
 
-export function reinforcementCount(district: District) {
-  return specialties.filter(({ byDistrict }) => baskets[byDistrict[district]].reinforce).length;
+export function regionalCounts(district: District) {
+  const counts: Record<RegionalLevel, number> = { significant: 0, moderate: 0, limited: 0 };
+  for (const { byDistrict } of specialties) {
+    counts[regionalLevel[byDistrict[district]]]++;
+  }
+  return counts;
 }

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nationalGrowth, specialties, type Specialty } from "../../src/app/residency-planning/planning";
+import {
+  districts, nationalGrowth, regionalCounts, regionalLevel, regionalLevels, specialties, type Specialty,
+} from "../../src/app/residency-planning/planning";
 
 function rate(overrides: Partial<Specialty["byDistrict"]>) {
   return nationalGrowth({
@@ -24,4 +26,26 @@ test("the district table yields one compatible national label per specialty", ()
   const radiology = specialties.find((item) => item.name === "רדיולוגיה אבחנתית");
   assert.ok(radiology);
   assert.equal(nationalGrowth(radiology), "מואץ");
+});
+
+test("regional support groups follow the approved mapping independently of national growth", () => {
+  assert.deepEqual(regionalLevel, {
+    A: "significant", B: "significant", C: "moderate", D: "limited", E: "limited",
+  });
+  assert.deepEqual(regionalLevels, ["significant", "moderate", "limited"]);
+});
+
+test("every district accounts for all specialties including empty levels", () => {
+  const expected = {
+    north: [16, 5, 4],
+    haifa: [3, 0, 22],
+    center: [6, 0, 19],
+    jerusalem: [16, 1, 8],
+    south: [19, 5, 1],
+  };
+  for (const { id } of districts) {
+    const counts = regionalCounts(id);
+    assert.deepEqual(regionalLevels.map((level) => counts[level]), expected[id], id);
+    assert.equal(Object.values(counts).reduce((sum, count) => sum + count, 0), specialties.length);
+  }
 });

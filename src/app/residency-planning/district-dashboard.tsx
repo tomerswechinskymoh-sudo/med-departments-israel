@@ -3,25 +3,25 @@
 import { useRef, useState } from "react";
 import { ProductIcon } from "@/components/ui/product-icon";
 import {
-  baskets, districts, growthLabels, nationalGrowth, reinforcementCount, specialties,
-  type District, type Specialty,
+  districts, growthLabels, nationalGrowth, regionalCounts, regionalLevel, regionalLevels, specialties,
+  type District, type RegionalLevel, type Specialty,
 } from "./planning";
 import styles from "./planning.module.css";
 
-const supportLabel = "נדרש חיזוק אזורי";
-const targetLabel = "קצב הגידול הנוכחי תואם את היעד";
-const regionalGroups = [
-  {
-    key: "support",
-    label: supportLabel,
-    explanation: "לפי התכנון, במחוז הזה יש צורך להגדיל את מספר המומחים בתחומים האלה. ייתכן שמשרד הבריאות ישקיע בהוספת תקני התמחות במחוז כדי לענות על הצורך.",
+const levels = {
+  significant: {
+    label: "משמעותי",
+    explanation: "בתחומים האלה משרד הבריאות מתכנן להשקיע בהרחבת ההכשרה במחוז בהיקף גדול יחסית. ההשקעה עשויה להגדיל את מספר תקני ההתמחות בבתי החולים באזור.",
   },
-  {
-    key: "target",
-    label: targetLabel,
-    explanation: "לפי התכנון, קצב הגידול הנוכחי בתחום מתאים ליעד במחוז. משרד הבריאות עשוי לתת עדיפות להשקעה בתחומים אחרים במחוז. גם כאן עשויים להיפתח תקני התמחות נוספים.",
+  moderate: {
+    label: "מתון",
+    explanation: "בתחומים האלה צפוי תגבור בהיקף בינוני ביחס לשאר התחומים במחוז. ייתכן שיתווספו תקני התמחות בחלק מבתי החולים באזור, בהתאם לצרכים המקומיים.",
   },
-] as const;
+  limited: {
+    label: "מצומצם",
+    explanation: "לפי טבלת התכנון, היקף ההכשרה במחוז תואם את היעד בתחומים האלה. הצורך בתגבור נוסף מצומצם, ועדיין עשויים להיפתח תקני התמחות חדשים.",
+  },
+} satisfies Record<RegionalLevel, { label: string; explanation: string }>;
 const alphabetical = [...specialties].sort((a, b) => a.name.localeCompare(b.name, "he"));
 const nationalGroups = [...Object.values(growthLabels), null].map((growth) => ({
   label: growth ? `מקצועות שבהם צפוי גידול ארצי ${growth}` : "מקצועות ללא קצב גידול ארצי מוגדר",
@@ -31,7 +31,7 @@ const nationalGroups = [...Object.values(growthLabels), null].map((growth) => ({
 export function DistrictDashboard() {
   const [district, setDistrict] = useState<District>("north");
   const [selected, setSelected] = useState<Specialty | null>(null);
-  const [explanation, setExplanation] = useState<(typeof regionalGroups)[number]["key"] | null>(null);
+  const [explanation, setExplanation] = useState<RegionalLevel | null>(null);
   const comparison = useRef<HTMLElement>(null);
   const location = districts.find(({ id }) => id === district)!.location;
   const total = specialties.length;
@@ -70,17 +70,16 @@ export function DistrictDashboard() {
             לחצו על תחום כדי להשוות אותו בין המחוזות.
             <a className={styles.mobileLink} href="#district-comparison">להשוואה בין מחוזות ↓</a>
           </p>
-          {regionalGroups.map(({ key, label, explanation: text }) => {
-            const needsSupport = key === "support";
-            const items = alphabetical.filter(({ byDistrict }) => baskets[byDistrict[district]].reinforce === needsSupport);
-            if (!items.length) return null;
+          {regionalLevels.map((key) => {
+            const { label, explanation: text } = levels[key];
+            const items = alphabetical.filter(({ byDistrict }) => regionalLevel[byDistrict[district]] === key);
             const open = explanation === key;
             return (
-              <div key={key} className={styles.group} data-target={!needsSupport}>
+              <div key={key} className={styles.group} data-level={key}>
                 <h3>
-                  {label}
+                  מקצועות שבהם צפוי תגבור אזורי {label}
                   <span>{items.length}</span>
-                  <button type="button" className={styles.info} aria-label={`הסבר על ${label}`}
+                  <button type="button" className={styles.info} aria-label={`הסבר על תגבור אזורי ${label}`}
                     aria-expanded={open} aria-controls={`explanation-${key}`}
                     onClick={() => setExplanation(open ? null : key)}
                     onKeyDown={(event) => { if (event.key === "Escape") setExplanation(null); }}>
@@ -92,6 +91,7 @@ export function DistrictDashboard() {
                   </button>
                 </h3>
                 <p hidden={!open} className={styles.explanation} id={`explanation-${key}`}>{text}</p>
+                {items.length === 0 && <p className={styles.empty}>אין מקצועות ברמת תגבור זו במחוז שבחרתם.</p>}
                 <div className={styles.chips}>
                   {items.map((item) => (
                     <button key={item.name} type="button" aria-pressed={item === selected}
@@ -129,26 +129,38 @@ export function DistrictDashboard() {
 
           <div aria-live="polite" aria-atomic="true">
             <p className={styles.question}>
-              {selected ? "הצורך בחיזוק לפי מחוז" : `בכמה מתוך ${total} תחומים נדרש חיזוק אזורי?`}
+              {selected ? "התגבור הצפוי לפי מחוז" : "מספר המקצועות בכל רמת תגבור"}
             </p>
-            <div className={styles.chart}>
+            <div className={styles.chart} data-overview={!selected}>
+              {!selected && (
+                <div className={styles.legend} aria-hidden="true">
+                  <span>מחוז</span>
+                  {regionalLevels.map((key) => <span key={key} data-level={key}>{levels[key].label}</span>)}
+                </div>
+              )}
               {districts.map(({ id, label }) => {
-                const basket = selected && baskets[selected.byDistrict[id]];
-                const value = reinforcementCount(id);
+                const level = selected && regionalLevel[selected.byDistrict[id]];
+                const counts = regionalCounts(id);
                 return (
                   <button key={id} type="button" aria-pressed={district === id}
                     onClick={() => changeDistrict(id)}>
                     <span>{label}</span>
-                    {basket ? (
-                      <span className={styles.result} data-reinforce={basket.reinforce}>
-                        <strong>{basket.reinforce ? supportLabel : targetLabel}</strong>
+                    {level ? (
+                      <span className={styles.result} data-level={level}>
+                        <strong>תגבור אזורי {levels[level].label}</strong>
                       </span>
                     ) : (
                       <>
+                        {regionalLevels.map((key) => (
+                          <strong key={key} data-level={key}>
+                            <span className="sr-only">תגבור {levels[key].label} </span>{counts[key]}
+                          </strong>
+                        ))}
                         <span className={styles.track} aria-hidden="true">
-                          <span style={{ width: `${100 * value / total}%` }} />
+                          {regionalLevels.map((key) => (
+                            <span key={key} data-level={key} style={{ width: `${100 * counts[key] / total}%` }} />
+                          ))}
                         </span>
-                        <strong>{value}</strong>
                       </>
                     )}
                   </button>
@@ -161,7 +173,7 @@ export function DistrictDashboard() {
               חזרה לכל תחומי ההתמחות
             </button>
           ) : (
-            <p className={styles.caption}>כל פס מציג את מספר התחומים שבהם נדרש חיזוק במחוז. טבלת התכנון אינה מפרטת כמה תקנים ייפתחו ומתי.</p>
+            <p className={styles.caption}>החלוקה מתייחסת ל־{total} מקצועות בכל מחוז. מספר התקנים ומועדי פתיחתם אינם מפורטים בטבלה.</p>
           )}
           <a className={styles.mobileLink} href="#districts">לתחומי ההתמחות {location} ↑</a>
           <div className={styles.source}>
